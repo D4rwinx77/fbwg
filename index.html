@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fireboy & Watergirl — Online</title>
     <style>
         html, body {
             margin: 0;
@@ -12,6 +12,7 @@
             overflow: hidden;
             width: 100%;
             height: 100%;
+            touch-action: none;
         }
 
         #inner {
@@ -27,9 +28,24 @@
             max-width: 100vw;
             max-height: 100vh;
         }
+
+        /* شريط حالة الاتصال */
+        #fwbg-status {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 10000;
+            padding: 6px 10px;
+            font: 14px/1.4 sans-serif;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.65);
+            text-align: center;
+            pointer-events: none;
+            direction: rtl;
+        }
     </style>
 </head>
 <body>
+    <div id="fwbg-status">…</div>
     <div id="inner"></div>
 
     <script src="fireboyandwatergirlforest.js"></script>
@@ -45,6 +61,31 @@
                 clearInterval(intervalID);
             }
         }, 500);
+    </script>
+
+    <script src="net/net-client.js"></script>
+    <script src="net/input-bridge.js"></script>
+    <script src="ui/touch-controls.js"></script>
+
+    <script>
+        (function () {
+            var statusEl = document.getElementById('fwbg-status');
+            var setStatus = function (t) { statusEl.textContent = t; };
+
+            // الغرفة من الرابط ?room=NAME وإلا نسأل
+            var params = new URLSearchParams(location.search);
+            var room = (params.get('room') || '').toUpperCase().trim();
+            if (!room) {
+                room = (prompt('رمز الغرفة (يجب أن يتطابق على الجهازين):', 'TEST') || 'TEST').toUpperCase().trim();
+            }
+
+            var Net = window.FWBGNet;
+            Net.onStatus = setStatus;
+            Net.connect(room);
+
+            window.FWBGInput.init(Net);
+            window.FWBGTouch.build(window.FWBGInput);
+        })();
     </script>
 </body>
 </html>
