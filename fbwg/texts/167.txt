@@ -1,0 +1,11 @@
+· usa 
+--- RECORDSEPARATOR ---
+a,w,d
+--- RECORDSEPARATOR ---
+ para mover a WaterGirl
+--- RECORDSEPARATOR ---
+· usa las
+--- RECORDSEPARATOR ---
+ flechas 
+--- RECORDSEPARATOR ---
+para mover a FireBoy 
