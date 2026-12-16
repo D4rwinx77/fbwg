@@ -1,4 +1,3 @@
-/* This file, related code, assets, styling and indicia are Copyright (c) Friv.com - Unauthorised reproduction is prohibited. All rights reserved. */
 
 var ver = "v X.XX";
 var debug = false;
