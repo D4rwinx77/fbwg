@@ -21,6 +21,23 @@ constexpr float kFixedStep = 1.0f / 26.0f;
 constexpr int kVelocityIterations = 8;
 constexpr int kPositionIterations = 3;
 
+void drawSpriteAt(SDL_Renderer* renderer, SDL_Texture* texture,
+                    const b2Vec2& position, float maxWidth, float maxHeight) {
+    if (!texture) return;
+    int sourceWidth = 0;
+    int sourceHeight = 0;
+    SDL_QueryTexture(texture, nullptr, nullptr, &sourceWidth, &sourceHeight);
+    const float scale = std::min(
+        maxWidth / static_cast<float>(std::max(sourceWidth, 1)),
+        maxHeight / static_cast<float>(std::max(sourceHeight, 1)));
+    const int width = std::max(1, static_cast<int>(sourceWidth * scale));
+    const int height = std::max(1, static_cast<int>(sourceHeight * scale));
+    const int cx = static_cast<int>(position.x * 20.0f);
+    const int cy = static_cast<int>(position.y * 20.0f);
+    SDL_Rect destination{cx - width / 2, cy - height / 2, width, height};
+    SDL_RenderCopy(renderer, texture, nullptr, &destination);
+}
+
 void drawDigit(SDL_Renderer* renderer, int x, int y, int digit) {
     static constexpr unsigned char glyphs[10][5] = {
         {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,7,1,7}, {5,5,7,1,1},
@@ -212,6 +229,20 @@ void Game::run() {
                 fireDoorFrame_ + (hazardListener_.fireboyExitContacts > 0 ? 1 : -1), 0, 21);
             waterDoorFrame_ = std::clamp(
                 waterDoorFrame_ + (hazardListener_.watergirlExitContacts > 0 ? 1 : -1), 0, 21);
+
+            if (finishSequenceFrame_ < 0 &&
+                hazardListener_.fireboyExitContacts > 0 &&
+                hazardListener_.watergirlExitContacts > 0 &&
+                fireDoorFrame_ >= 21 && waterDoorFrame_ >= 21) {
+                fireboyFinishPosition_ = fireboy_->body()->GetPosition();
+                watergirlFinishPosition_ = watergirl_->body()->GetPosition();
+                fireboy_->freeze();
+                watergirl_->freeze();
+                finishSequenceFrame_ = 0;
+            } else if (finishSequenceFrame_ >= 0 && finishSequenceFrame_ < 34) {
+                ++finishSequenceFrame_;
+            }
+
             for (b2Body* diamond : hazardListener_.collectedDiamonds) {
                 level_->collectDiamond(diamond);
             }
@@ -251,7 +282,7 @@ void Game::processEvents() {
         if (event.type == SDL_QUIT) running_ = false;
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) running_ = false;
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_n &&
-            levelComplete_ && currentLevel_ < 2) {
+            levelComplete_ && finishSequenceFrame_ >= 34 && currentLevel_ < 2) {
             loadLevel(currentLevel_ + 1);
             continue;
         }
@@ -281,6 +312,7 @@ void Game::loadLevel(int levelNumber) {
     currentLevel_ = levelNumber;
     fireDoorFrame_ = 0;
     waterDoorFrame_ = 0;
+    finishSequenceFrame_ = -1;
     world_ = std::make_unique<b2World>(b2Vec2(0.0f,26.0f));
     world_->SetContactListener(&hazardListener_);
     level_ = std::make_unique<Level>(*world_,currentLevel_);
@@ -300,8 +332,17 @@ void Game::render() {
     SDL_SetRenderDrawColor(renderer_, 28, 30, 36, 255);
     SDL_RenderClear(renderer_);
     level_->render(renderer_,assets_,fireDoorFrame_,waterDoorFrame_);
-    fireboy_->render(renderer_,assets_);
-    watergirl_->render(renderer_,assets_);
+    if (finishSequenceFrame_ < 0) {
+        fireboy_->render(renderer_,assets_);
+        watergirl_->render(renderer_,assets_);
+    } else {
+        const int fireFrame = std::min(finishSequenceFrame_, 24);
+        const int waterFrame = std::min(finishSequenceFrame_, 34);
+        drawSpriteAt(renderer_,assets_.getAnimated(GameAsset::FireStairs,
+            static_cast<Uint32>(fireFrame)),fireboyFinishPosition_,34.0f,42.0f);
+        drawSpriteAt(renderer_,assets_.getAnimated(GameAsset::WaterStairs,
+            static_cast<Uint32>(waterFrame)),watergirlFinishPosition_,34.0f,42.0f);
+    }
 
     drawCounter(renderer_,12,12,SDL_Color{50,170,250,255},hazardListener_.blueCount);
     drawCounter(renderer_,58,12,SDL_Color{245,60,60,255},hazardListener_.redCount);
