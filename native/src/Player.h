@@ -2,6 +2,7 @@
 
 #include <box2d/box2d.h>
 #include <SDL.h>
+#include "Assets.h"
 
 class Player {
 public:
@@ -10,7 +11,7 @@ public:
     Player(b2World& world, Kind kind, const b2Vec2& start);
     void handleEvent(const SDL_Event& event);
     void update();
-    void render(SDL_Renderer* renderer) const;
+    void render(SDL_Renderer* renderer, const GameAssets& assets) const;
     void reset(const b2Vec2& position);
 
     b2Body* body() const { return body_; }
