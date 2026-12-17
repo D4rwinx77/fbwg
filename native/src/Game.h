@@ -15,9 +15,12 @@ public:
     int blueCount{0};
     int redCount{0};
     int silverCount{0};
+    int fireboyExitContacts{0};
+    int watergirlExitContacts{0};
     std::vector<b2Body*> collectedDiamonds;
 
     void BeginContact(b2Contact* contact) override;
+    void EndContact(b2Contact* contact) override;
 };
 
 class Game {
@@ -34,6 +37,7 @@ private:
     SDL_Window* window_{};
     SDL_Renderer* renderer_{};
     bool running_{false};
+    bool levelComplete_{false};
     HazardContactListener hazardListener_;
     std::unique_ptr<b2World> world_;
     std::unique_ptr<Level> level_;
