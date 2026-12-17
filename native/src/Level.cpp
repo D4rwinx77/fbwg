@@ -514,7 +514,7 @@ void Level::collectDiamond(b2Body* diamondBody) {
     world_->DestroyBody(diamondBody);
 }
 
-void Level::render(SDL_Renderer* renderer) const {
+void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     const auto& map = levelNumber_ == 2 ? kAdventure2Map : kAdventure1Map;
     const bool caveLevel = levelNumber_ == 2;
     SDL_SetRenderDrawColor(renderer,caveLevel ? 17 : 20,
@@ -537,16 +537,25 @@ void Level::render(SDL_Renderer* renderer) const {
             const int py=static_cast<int>((row-0.5f)*kPixelsPerUnit);
             SDL_Rect rect{px,py,20,20};
             if (tile==1) {
-                SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
-                SDL_RenderFillRect(renderer,&rect);
-                SDL_SetRenderDrawColor(renderer,55,49,42,255);
-                SDL_RenderDrawRect(renderer,&rect);
-                SDL_SetRenderDrawColor(renderer,145,126,98,255);
-                SDL_RenderDrawLine(renderer,px+2,py+2,px+17,py+2);
-                SDL_RenderDrawLine(renderer,px+2,py+2,px+2,py+17);
-                SDL_SetRenderDrawColor(renderer,75,65,52,255);
-                SDL_RenderDrawLine(renderer,px+3,py+17,px+17,py+17);
-                SDL_RenderDrawLine(renderer,px+17,py+3,px+17,py+17);
+                const int variant = (col * 7 + row * 3 + (caveLevel ? 2 : 0)) % 5;
+                const GameAsset groundAssets[5] = {
+                    GameAsset::Ground1, GameAsset::Ground2, GameAsset::Ground3,
+                    GameAsset::Ground4, GameAsset::Ground5
+                };
+                SDL_Texture* stoneTexture = assets.get(groundAssets[variant]);
+                if (stoneTexture) SDL_RenderCopy(renderer,stoneTexture,nullptr,&rect);
+                else {
+                    SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
+                    SDL_RenderFillRect(renderer,&rect);
+                    SDL_SetRenderDrawColor(renderer,55,49,42,255);
+                    SDL_RenderDrawRect(renderer,&rect);
+                    SDL_SetRenderDrawColor(renderer,145,126,98,255);
+                    SDL_RenderDrawLine(renderer,px+2,py+2,px+17,py+2);
+                    SDL_RenderDrawLine(renderer,px+2,py+2,px+2,py+17);
+                    SDL_SetRenderDrawColor(renderer,75,65,52,255);
+                    SDL_RenderDrawLine(renderer,px+3,py+17,px+17,py+17);
+                    SDL_RenderDrawLine(renderer,px+17,py+3,px+17,py+17);
+                }
             } else if (tile>=-4 && tile<=-1) {
                 drawTriangle(renderer,tile,col,row);
             } else if (tile==5 || tile==6 || tile==7 || tile==51 || tile==52 || tile==61 || tile==62 || tile==71 || tile==72) {
@@ -571,15 +580,30 @@ void Level::render(SDL_Renderer* renderer) const {
             } else if ((tile==1001 || tile==1002 || tile==1003) && !collectedDiamonds_[row*kMapWidth+col]) {
                 const SDL_Color color = tile==1001 ? SDL_Color{50,170,250,255} :
                     (tile==1002 ? SDL_Color{245,60,60,255} : SDL_Color{225,230,240,255});
-                drawDiamond(renderer,px+10,py+10,color);
+                const GameAsset diamondAsset = tile==1001 ? GameAsset::BlueDiamond :
+                    (tile==1002 ? GameAsset::RedDiamond : GameAsset::SilverDiamond);
+                SDL_Texture* diamondTexture = assets.get(diamondAsset);
+                if (diamondTexture) {
+                    const int pulse = static_cast<int>(std::sin(SDL_GetTicks()*0.006f)*2.0f);
+                    SDL_Rect diamondRect{px+1,py+1-pulse,18,18+pulse*2};
+                    SDL_RenderCopy(renderer,diamondTexture,nullptr,&diamondRect);
+                } else drawDiamond(renderer,px+10,py+10,color);
             }
         }
     }
 
-    drawExit(renderer,static_cast<int>(fireboyExit_.x*kPixelsPerUnit),
-        static_cast<int>((fireboyExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{238,76,42,255});
-    drawExit(renderer,static_cast<int>(watergirlExit_.x*kPixelsPerUnit),
-        static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
+    const int fireExitX=static_cast<int>(fireboyExit_.x*kPixelsPerUnit);
+    const int fireExitY=static_cast<int>((fireboyExit_.y+1.26f)*kPixelsPerUnit);
+    const int waterExitX=static_cast<int>(watergirlExit_.x*kPixelsPerUnit);
+    const int waterExitY=static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit);
+    if (assets.get(GameAsset::FinishBoy)) {
+        SDL_Rect dst{fireExitX-16,fireExitY-46,32,46};
+        SDL_RenderCopy(renderer,assets.get(GameAsset::FinishBoy),nullptr,&dst);
+    } else drawExit(renderer,fireExitX,fireExitY,SDL_Color{238,76,42,255});
+    if (assets.get(GameAsset::FinishGirl)) {
+        SDL_Rect dst{waterExitX-16,waterExitY-46,32,46};
+        SDL_RenderCopy(renderer,assets.get(GameAsset::FinishGirl),nullptr,&dst);
+    } else drawExit(renderer,waterExitX,waterExitY,SDL_Color{50,150,235,255});
 
     for (const auto& platform : extraPlatforms_) {
         if (platform.hanging) {
@@ -588,11 +612,34 @@ void Level::render(SDL_Renderer* renderer) const {
             SDL_RenderDrawLineF(renderer,platform.ropeAnchor.x*kPixelsPerUnit,
                 platform.ropeAnchor.y*kPixelsPerUnit,end.x*kPixelsPerUnit,end.y*kPixelsPerUnit);
         }
-        drawPhysicsBox(renderer,platform.body,platform.halfWidth,platform.halfHeight,SDL_Color{150,158,169,255});
+        const b2Vec2 p=platform.body->GetPosition();
+        SDL_Rect dst{static_cast<int>((p.x-platform.halfWidth)*kPixelsPerUnit),
+                     static_cast<int>((p.y-platform.halfHeight)*kPixelsPerUnit),
+                     static_cast<int>(platform.halfWidth*2*kPixelsPerUnit),
+                     static_cast<int>(platform.halfHeight*2*kPixelsPerUnit)};
+        if (assets.get(GameAsset::Platform)) SDL_RenderCopy(renderer,assets.get(GameAsset::Platform),nullptr,&dst);
+        else drawPhysicsBox(renderer,platform.body,platform.halfWidth,platform.halfHeight,SDL_Color{150,158,169,255});
     }
-    if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
-    if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
-    if (pusherPlatform_) drawPhysicsBox(renderer,pusherPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
+    if (movingBox_) {
+        const b2Vec2 p=movingBox_->GetPosition();
+        SDL_Rect dst{static_cast<int>((p.x-0.95f)*kPixelsPerUnit),
+                     static_cast<int>((p.y-0.95f)*kPixelsPerUnit),38,38};
+        if (assets.get(GameAsset::MovingBox)) SDL_RenderCopyEx(renderer,assets.get(GameAsset::MovingBox),nullptr,&dst,
+            -movingBox_->GetAngle()*180.0/b2_pi,nullptr,SDL_FLIP_NONE);
+        else drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
+    }
+    auto drawPlatform = [&](const b2Body* body, float halfWidth, float halfHeight) {
+        if (!body) return;
+        const b2Vec2 p=body->GetPosition();
+        SDL_Rect dst{static_cast<int>((p.x-halfWidth)*kPixelsPerUnit),
+                     static_cast<int>((p.y-halfHeight)*kPixelsPerUnit),
+                     static_cast<int>(halfWidth*2*kPixelsPerUnit),
+                     static_cast<int>(halfHeight*2*kPixelsPerUnit)};
+        if (assets.get(GameAsset::Platform)) SDL_RenderCopy(renderer,assets.get(GameAsset::Platform),nullptr,&dst);
+        else drawPhysicsBox(renderer,body,halfWidth,halfHeight,SDL_Color{150,158,169,255});
+    };
+    drawPlatform(slidingPlatform_,2.0f,0.4f);
+    drawPlatform(pusherPlatform_,2.0f,0.4f);
     for (const auto& pusher : pushers_) {
         const b2Vec2 pos = pusher.body->GetPosition();
         const int cx=static_cast<int>(pos.x*kPixelsPerUnit);
@@ -614,12 +661,21 @@ void Level::render(SDL_Renderer* renderer) const {
 
     // Hinged lever and stone mounting plate.
     const int lx=200, ly=392;
-    SDL_SetRenderDrawColor(renderer,54,48,39,255);
-    SDL_Rect mount{lx-13,ly-5,26,10};
-    SDL_RenderFillRect(renderer,&mount);
-    SDL_SetRenderDrawColor(renderer,190,160,100,255);
-    SDL_RenderDrawRect(renderer,&mount);
-    if (leverBody_) drawPhysicsBox(renderer,leverBody_,0.25f,0.75f,
-        platformEnabled_ ? SDL_Color{235,190,92,255} : SDL_Color{170,145,100,255});
+    SDL_Rect mount{lx-18,ly-8,36,16};
+    if (assets.get(GameAsset::LeverBase)) SDL_RenderCopy(renderer,assets.get(GameAsset::LeverBase),nullptr,&mount);
+    else {
+        SDL_SetRenderDrawColor(renderer,54,48,39,255);
+        SDL_RenderFillRect(renderer,&mount);
+        SDL_SetRenderDrawColor(renderer,190,160,100,255);
+        SDL_RenderDrawRect(renderer,&mount);
+    }
+    if (leverBody_) {
+        SDL_Rect leverDst{lx-8,ly-28,16,30};
+        if (assets.get(GameAsset::Lever))
+            SDL_RenderCopyEx(renderer,assets.get(GameAsset::Lever),nullptr,&leverDst,
+                -leverBody_->GetAngle()*180.0/b2_pi,nullptr,SDL_FLIP_NONE);
+        else drawPhysicsBox(renderer,leverBody_,0.25f,0.75f,
+            platformEnabled_ ? SDL_Color{235,190,92,255} : SDL_Color{170,145,100,255});
+    }
     drawFilledCircle(renderer,lx,ly,4,SDL_Color{225,190,110,255});
 }
