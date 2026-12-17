@@ -200,7 +200,7 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
     slidingPlatform_->CreateFixture(&platformFixture);
 
     b2PrismaticJointDef jointDef;
-    jointDef.Initialize(slidingPlatform_,world.GetGroundBody(),
+    jointDef.Initialize(slidingPlatform_,ground,
                         slidingPlatform_->GetWorldCenter(),b2Vec2(0.0f,1.0f));
     jointDef.lowerTranslation = -3.0f;
     jointDef.upperTranslation = 0.0f;
