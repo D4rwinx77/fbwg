@@ -10,6 +10,8 @@ constexpr int kMapHeight = 29;
 constexpr uintptr_t kBlueDiamond = 11u;
 constexpr uintptr_t kRedDiamond = 12u;
 constexpr uintptr_t kSilverDiamond = 13u;
+constexpr uintptr_t kFireboyExit = 21u;
+constexpr uintptr_t kWatergirlExit = 22u;
 
 void addBox(b2Body* body, float x, float y, float halfWidth, float halfHeight) {
     b2PolygonShape shape;
@@ -17,13 +19,13 @@ void addBox(b2Body* body, float x, float y, float halfWidth, float halfHeight) {
     body->CreateFixture(&shape, 0.0f);
 }
 
-void addSensor(b2Body* body, float x, float y, float halfWidth, float halfHeight, uintptr_t hazard) {
+void addSensor(b2Body* body, float x, float y, float halfWidth, float halfHeight, uintptr_t tag) {
     b2PolygonShape shape;
     shape.SetAsBox(halfWidth, halfHeight, b2Vec2(x, y), 0.0f);
     b2FixtureDef fixture;
     fixture.shape = &shape;
     fixture.isSensor = true;
-    fixture.userData.pointer = hazard;
+    fixture.userData.pointer = tag;
     body->CreateFixture(&fixture);
 }
 
@@ -41,8 +43,21 @@ void addDiamond(b2World& world, int col, int row, int tile) {
         (tile == 1002 ? kRedDiamond : kSilverDiamond);
     body->CreateFixture(&fixture);
 
-    // Store the map cell as a non-zero index so it can be marked collected later.
     body->GetUserData().pointer = static_cast<uintptr_t>(row * kMapWidth + col + 1);
+}
+
+void addExit(b2World& world, float x, float y, uintptr_t tag) {
+    b2BodyDef bodyDef;
+    bodyDef.position.Set(x, y + 0.66f);
+    b2Body* body = world.CreateBody(&bodyDef);
+
+    b2PolygonShape shape;
+    shape.SetAsBox(1.0f, 0.3f, b2Vec2(0.0f, 0.6f), 0.0f);
+    b2FixtureDef fixture;
+    fixture.shape = &shape;
+    fixture.isSensor = true;
+    fixture.userData.pointer = tag;
+    body->CreateFixture(&fixture);
 }
 
 void addTriangle(b2Body* body, int tile, int x, int y) {
@@ -88,6 +103,15 @@ void drawDiamond(SDL_Renderer* renderer, int cx, int cy, SDL_Color color) {
     SDL_RenderDrawLine(renderer,cx-6,cy,cx,cy-8);
     SDL_RenderDrawLine(renderer,cx,cy-8,cx,cy+8);
 }
+
+void drawExit(SDL_Renderer* renderer, int x, int y, SDL_Color color) {
+    SDL_Rect frame{x-12,y-38,24,44};
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255);
+    SDL_RenderDrawRect(renderer,&frame);
+    SDL_Rect opening{x-7,y-32,14,38};
+    SDL_RenderDrawRect(renderer,&opening);
+    SDL_RenderDrawLine(renderer,x,y-32,x,y+5);
+}
 }
 
 Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kMapHeight, false) {
@@ -113,6 +137,10 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
             }
         }
     }
+
+    // Adventure 1 exit coordinates are read from the original level.as constructor.
+    addExit(world,32.0f,4.5f,kFireboyExit);
+    addExit(world,35.0f,4.5f,kWatergirlExit);
 }
 
 void Level::collectDiamond(b2Body* diamondBody) {
@@ -166,4 +194,7 @@ void Level::render(SDL_Renderer* renderer) const {
             }
         }
     }
+
+    drawExit(renderer,640,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{238,76,42,255});
+    drawExit(renderer,700,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
 }
