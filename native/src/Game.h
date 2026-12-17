@@ -43,6 +43,9 @@ private:
     int currentLevel_{1};
     int fireDoorFrame_{0};
     int waterDoorFrame_{0};
+    int finishSequenceFrame_{-1};
+    b2Vec2 fireboyFinishPosition_{0.0f,0.0f};
+    b2Vec2 watergirlFinishPosition_{0.0f,0.0f};
     HazardContactListener hazardListener_;
     GameAssets assets_;
     std::unique_ptr<b2World> world_;
