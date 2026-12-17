@@ -96,6 +96,14 @@ void drawTriangle(SDL_Renderer* renderer, int tile, int x, int y) {
     SDL_RenderGeometry(renderer,nullptr,vertices,3,nullptr,0);
 }
 
+void drawFilledCircle(SDL_Renderer* renderer, int cx, int cy, int radius, SDL_Color color) {
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);
+    for (int dy=-radius; dy<=radius; ++dy) {
+        const int dx=static_cast<int>(std::sqrt(radius*radius-dy*dy));
+        SDL_RenderDrawLine(renderer,cx-dx,cy+dy,cx+dx,cy+dy);
+    }
+}
+
 void drawDiamond(SDL_Renderer* renderer, int cx, int cy, SDL_Color color) {
     SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);
     SDL_RenderDrawLine(renderer,cx,cy-8,cx+6,cy);
@@ -279,45 +287,70 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
         pusherJointDef.maxMotorForce = 1.0f;
         pusherJointDef.enableMotor = true;
         auto* pusherJoint = static_cast<b2PrismaticJoint*>(world.CreateJoint(&pusherJointDef));
-        pushers_.push_back({pusher,pusherJoint,y});
+        pushers_.push_back({pusher,pusherJoint,y,false});
     };
 
     createPusher(29.5f,10.0f);
     createPusher(10.5f,14.0f);
+
+    // The original lever is a real hinged body: players push it to switch the lift.
+    b2BodyDef leverDef;
+    leverDef.type = b2_dynamicBody;
+    leverDef.position.Set(10.0f,19.0f);
+    leverDef.angularDamping = 3.0f;
+    leverBody_ = world.CreateBody(&leverDef);
+    b2PolygonShape leverShape;
+    leverShape.SetAsBox(0.18f,0.75f);
+    b2FixtureDef leverFixture;
+    leverFixture.shape = &leverShape;
+    leverFixture.density = 0.5f;
+    leverFixture.friction = 0.35f;
+    leverBody_->CreateFixture(&leverFixture);
+
+    b2RevoluteJointDef leverJointDef;
+    leverJointDef.Initialize(leverBody_,ground,b2Vec2(10.0f,19.6f));
+    leverJointDef.lowerAngle = -0.2f * b2_pi;
+    leverJointDef.upperAngle = 0.2f * b2_pi;
+    leverJointDef.enableLimit = true;
+    leverJointDef.enableMotor = true;
+    leverJointDef.motorSpeed = 0.0f;
+    leverJointDef.maxMotorTorque = 0.8f;
+    leverJoint_ = static_cast<b2RevoluteJoint*>(world.CreateJoint(&leverJointDef));
 }
 
-void Level::handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl) {
-    if (event.type != SDL_KEYDOWN || event.key.repeat || event.key.keysym.sym != SDLK_e) return;
-    const b2Vec2 lever(10.0f,19.0f);
-    const auto nearLever = [&lever](const b2Vec2& p) {
-        const float dx=p.x-lever.x, dy=p.y-lever.y;
-        return dx*dx+dy*dy <= 4.0f;
-    };
-    if (!nearLever(fireboy) && !nearLever(watergirl)) return;
-
-    platformEnabled_ = !platformEnabled_;
-    platformJoint_->EnableMotor(true);
-    platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
+void Level::handleEvent(const SDL_Event&, const b2Vec2&, const b2Vec2&) {
+    // The lever is activated physically by player contact; no key shortcut is needed.
 }
 
 void Level::update() {
-    bool pressed = false;
+    bool anyPusherPressed = false;
     for (auto& pusher : pushers_) {
         const float displacement = pusher.body->GetPosition().y - pusher.restY;
-        if (displacement > 0.25f) {
-            pressed = true;
-            // A pressed button yields; when released its motor returns it to rest.
-            pusher.joint->SetMotorSpeed(1.0f);
-            pusher.joint->SetMaxMotorForce(0.1f);
-        } else {
-            pusher.joint->SetMotorSpeed(2.0f);
-            pusher.joint->SetMaxMotorForce(1.0f);
-        }
+        pusher.pressed = displacement > 0.25f;
+        anyPusherPressed = anyPusherPressed || pusher.pressed;
+
+        // The plate yields under a player's weight, then rises after release.
+        pusher.joint->SetMotorSpeed(pusher.pressed ? 1.0f : 2.0f);
+        pusher.joint->SetMaxMotorForce(pusher.pressed ? 0.1f : 1.0f);
     }
 
-    // Either pressure pad activates the linked slide platform.
+    // Both original floor buttons are linked to the same lift (OR logic).
     pusherPlatformJoint_->EnableMotor(true);
-    pusherPlatformJoint_->SetMotorSpeed(pressed ? -2.0f : 2.0f);
+    pusherPlatformJoint_->SetMotorSpeed(anyPusherPressed ? -2.0f : 2.0f);
+
+    if (leverJoint_) {
+        const float angle = leverJoint_->GetJointAngle();
+        if (leverArmed_ && angle < -0.20f) {
+            platformEnabled_ = !platformEnabled_;
+            leverArmed_ = false;
+            platformJoint_->EnableMotor(true);
+            platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
+        }
+        if (!leverArmed_ && std::abs(angle) < 0.08f) leverArmed_ = true;
+
+        // A light centering motor returns the lever after it has been pushed.
+        leverJoint_->SetMotorSpeed(angle < -0.06f ? 1.5f : (angle > 0.06f ? -1.5f : 0.0f));
+    }
 }
 
 void Level::collectDiamond(b2Body* diamondBody) {
@@ -331,7 +364,16 @@ void Level::collectDiamond(b2Body* diamondBody) {
 }
 
 void Level::render(SDL_Renderer* renderer) const {
-    const SDL_Color stone{112,96,78,255};
+    SDL_SetRenderDrawColor(renderer,20,31,29,255);
+    SDL_Rect backdrop{0,0,780,580};
+    SDL_RenderFillRect(renderer,&backdrop);
+    for (int x=0; x<780; x+=80) {
+        SDL_SetRenderDrawColor(renderer,25,40,35,255);
+        SDL_RenderDrawLine(renderer,x,0,x+18,580);
+        SDL_SetRenderDrawColor(renderer,30,47,39,255);
+        SDL_RenderDrawLine(renderer,x+5,0,x+23,580);
+    }
+    const SDL_Color stone{105,91,72,255};
     for (int row=0; row<kMapHeight; ++row) {
         for (int col=0; col<kMapWidth; ++col) {
             const int tile=kAdventure1Map[row][col];
@@ -341,8 +383,14 @@ void Level::render(SDL_Renderer* renderer) const {
             if (tile==1) {
                 SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
                 SDL_RenderFillRect(renderer,&rect);
-                SDL_SetRenderDrawColor(renderer,139,121,98,255);
+                SDL_SetRenderDrawColor(renderer,55,49,42,255);
                 SDL_RenderDrawRect(renderer,&rect);
+                SDL_SetRenderDrawColor(renderer,145,126,98,255);
+                SDL_RenderDrawLine(renderer,px+2,py+2,px+17,py+2);
+                SDL_RenderDrawLine(renderer,px+2,py+2,px+2,py+17);
+                SDL_SetRenderDrawColor(renderer,75,65,52,255);
+                SDL_RenderDrawLine(renderer,px+3,py+17,px+17,py+17);
+                SDL_RenderDrawLine(renderer,px+17,py+3,px+17,py+17);
             } else if (tile>=-4 && tile<=-1) {
                 drawTriangle(renderer,tile,col,row);
             } else if (tile==5 || tile==6 || tile==7 || tile==51 || tile==52 || tile==61 || tile==62 || tile==71 || tile==72) {
@@ -380,23 +428,31 @@ void Level::render(SDL_Renderer* renderer) const {
     if (pusherPlatform_) drawPhysicsBox(renderer,pusherPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
     for (const auto& pusher : pushers_) {
         const b2Vec2 pos = pusher.body->GetPosition();
-        SDL_SetRenderDrawColor(renderer,185,155,85,255);
-        SDL_Rect plate{
-            static_cast<int>((pos.x-0.5f)*kPixelsPerUnit),
-            static_cast<int>((pos.y+0.2f)*kPixelsPerUnit),
-            20,16
-        };
+        const int cx=static_cast<int>(pos.x*kPixelsPerUnit);
+        const int top=static_cast<int>((pos.y+0.2f)*kPixelsPerUnit);
+        SDL_SetRenderDrawColor(renderer,42,39,34,255);
+        SDL_Rect housing{cx-15,top+4,30,18};
+        SDL_RenderFillRect(renderer,&housing);
+        SDL_SetRenderDrawColor(renderer,112,104,88,255);
+        SDL_RenderDrawRect(renderer,&housing);
+        SDL_Rect plate{cx-10,top,20,7};
+        SDL_SetRenderDrawColor(renderer,pusher.pressed ? 230 : 178,
+            pusher.pressed ? 174 : 150,pusher.pressed ? 72 : 92,255);
         SDL_RenderFillRect(renderer,&plate);
-        SDL_SetRenderDrawColor(renderer,65,58,48,255);
-        SDL_RenderDrawRect(renderer,&plate);
+        SDL_SetRenderDrawColor(renderer,235,211,145,255);
+        SDL_RenderDrawLine(renderer,cx-8,top+1,cx+8,top+1);
+        drawFilledCircle(renderer,cx,top+14,3,
+            pusher.pressed ? SDL_Color{90,230,120,255} : SDL_Color{90,80,62,255});
     }
 
-    // Lever base and handle, positioned from the Adventure 1 source data.
-    const int lx=200, ly=380;
-    SDL_SetRenderDrawColor(renderer,190,160,90,255);
-    SDL_Rect base{lx-9,ly-5,18,10};
-    SDL_RenderFillRect(renderer,&base);
-    SDL_SetRenderDrawColor(renderer,220,190,120,255);
-    SDL_RenderDrawLine(renderer,lx,ly,lx+ (platformEnabled_ ? 10 : -10),ly-18);
-    SDL_RenderDrawLine(renderer,lx-4,ly+5,lx+4,ly+5);
+    // Hinged lever and stone mounting plate.
+    const int lx=200, ly=392;
+    SDL_SetRenderDrawColor(renderer,54,48,39,255);
+    SDL_Rect mount{lx-13,ly-5,26,10};
+    SDL_RenderFillRect(renderer,&mount);
+    SDL_SetRenderDrawColor(renderer,190,160,100,255);
+    SDL_RenderDrawRect(renderer,&mount);
+    if (leverBody_) drawPhysicsBox(renderer,leverBody_,0.18f,0.75f,
+        platformEnabled_ ? SDL_Color{235,190,92,255} : SDL_Color{170,145,100,255});
+    drawFilledCircle(renderer,lx,ly,4,SDL_Color{225,190,110,255});
 }
