@@ -205,6 +205,13 @@ void Game::run() {
             update(kFixedStep);
             world_->Step(kFixedStep, kVelocityIterations, kPositionIterations);
             level_->update();
+
+            // Original doors open while their matching character stands at the exit,
+            // then close again when that character leaves.
+            fireDoorFrame_ = std::clamp(
+                fireDoorFrame_ + (hazardListener_.fireboyExitContacts > 0 ? 1 : -1), 0, 21);
+            waterDoorFrame_ = std::clamp(
+                waterDoorFrame_ + (hazardListener_.watergirlExitContacts > 0 ? 1 : -1), 0, 21);
             for (b2Body* diamond : hazardListener_.collectedDiamonds) {
                 level_->collectDiamond(diamond);
             }
@@ -260,6 +267,8 @@ void Game::loadLevel(int levelNumber) {
     hazardListener_.collectedDiamonds.clear();
     levelComplete_ = false;
     currentLevel_ = levelNumber;
+    fireDoorFrame_ = 0;
+    waterDoorFrame_ = 0;
     world_ = std::make_unique<b2World>(b2Vec2(0.0f,26.0f));
     world_->SetContactListener(&hazardListener_);
     level_ = std::make_unique<Level>(*world_,currentLevel_);
@@ -278,7 +287,7 @@ void Game::update(float) {
 void Game::render() {
     SDL_SetRenderDrawColor(renderer_, 28, 30, 36, 255);
     SDL_RenderClear(renderer_);
-    level_->render(renderer_,assets_);
+    level_->render(renderer_,assets_,fireDoorFrame_,waterDoorFrame_);
     fireboy_->render(renderer_,assets_);
     watergirl_->render(renderer_,assets_);
 
