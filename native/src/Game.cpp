@@ -11,6 +11,8 @@ constexpr uintptr_t kBlackHazard = 3u;
 constexpr uintptr_t kBlueDiamond = 11u;
 constexpr uintptr_t kRedDiamond = 12u;
 constexpr uintptr_t kSilverDiamond = 13u;
+constexpr uintptr_t kFireboyExit = 21u;
+constexpr uintptr_t kWatergirlExit = 22u;
 const b2Vec2 kFireboyStart(2.0f, 27.0f);
 const b2Vec2 kWatergirlStart(2.0f, 23.0f);
 constexpr int kWindowWidth = 780;
@@ -74,11 +76,20 @@ void HazardContactListener::BeginContact(b2Contact* contact) {
         }
     }
 
+    auto updateExitContact = [](uintptr_t tag, b2Fixture* other, int& fireCount, int& waterCount) {
+        if (tag != kFireboyExit && tag != kWatergirlExit) return;
+        auto* player = reinterpret_cast<Player*>(other->GetBody()->GetUserData().pointer);
+        if (!player) return;
+        if (tag == kFireboyExit && player->kind() == Player::Kind::Fireboy) ++fireCount;
+        if (tag == kWatergirlExit && player->kind() == Player::Kind::Watergirl) ++waterCount;
+    };
+    updateExitContact(tagA,b,fireboyExitContacts,watergirlExitContacts);
+    updateExitContact(tagB,a,fireboyExitContacts,watergirlExitContacts);
+
     auto collectFrom = [this](b2Fixture* diamondFixture, b2Fixture* otherFixture) {
         const uintptr_t diamondTag = diamondFixture->GetUserData().pointer;
         if (diamondTag < kBlueDiamond || diamondTag > kSilverDiamond) return;
-        b2Body* playerBody = otherFixture->GetBody();
-        auto* player = reinterpret_cast<Player*>(playerBody->GetUserData().pointer);
+        auto* player = reinterpret_cast<Player*>(otherFixture->GetBody()->GetUserData().pointer);
         if (!player) return;
 
         const bool allowed =
@@ -95,9 +106,25 @@ void HazardContactListener::BeginContact(b2Contact* contact) {
         else if (diamondTag == kRedDiamond) ++redCount;
         else ++silverCount;
     };
-
     collectFrom(a,b);
     collectFrom(b,a);
+}
+
+void HazardContactListener::EndContact(b2Contact* contact) {
+    b2Fixture* a = contact->GetFixtureA();
+    b2Fixture* b = contact->GetFixtureB();
+    const uintptr_t tagA = a->GetUserData().pointer;
+    const uintptr_t tagB = b->GetUserData().pointer;
+
+    auto updateExitContact = [](uintptr_t tag, b2Fixture* other, int& fireCount, int& waterCount) {
+        if (tag != kFireboyExit && tag != kWatergirlExit) return;
+        auto* player = reinterpret_cast<Player*>(other->GetBody()->GetUserData().pointer);
+        if (!player) return;
+        if (tag == kFireboyExit && player->kind() == Player::Kind::Fireboy) fireCount = std::max(0,fireCount-1);
+        if (tag == kWatergirlExit && player->kind() == Player::Kind::Watergirl) waterCount = std::max(0,waterCount-1);
+    };
+    updateExitContact(tagA,b,fireboyExitContacts,watergirlExitContacts);
+    updateExitContact(tagB,a,fireboyExitContacts,watergirlExitContacts);
 }
 
 bool Game::initialize() {
@@ -156,6 +183,12 @@ void Game::run() {
 
             if (hazardListener_.fireboyDead) { fireboy_->reset(kFireboyStart); hazardListener_.fireboyDead = false; }
             if (hazardListener_.watergirlDead) { watergirl_->reset(kWatergirlStart); hazardListener_.watergirlDead = false; }
+
+            if (!levelComplete_ && hazardListener_.fireboyExitContacts > 0 &&
+                hazardListener_.watergirlExitContacts > 0) {
+                levelComplete_ = true;
+                SDL_SetWindowTitle(window_,"Fireboy & Watergirl — Adventure 1 Complete!");
+            }
             accumulator -= kFixedStep;
         }
         render();
@@ -187,6 +220,11 @@ void Game::render() {
     drawCounter(renderer_,12,12,SDL_Color{50,170,250,255},hazardListener_.blueCount);
     drawCounter(renderer_,58,12,SDL_Color{245,60,60,255},hazardListener_.redCount);
     drawCounter(renderer_,104,12,SDL_Color{225,230,240,255},hazardListener_.silverCount);
+    if (levelComplete_) {
+        SDL_SetRenderDrawColor(renderer_,35,110,65,230);
+        SDL_Rect banner{290,12,200,20};
+        SDL_RenderFillRect(renderer_,&banner);
+    }
     SDL_RenderPresent(renderer_);
 }
 
