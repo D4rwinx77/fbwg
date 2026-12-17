@@ -566,9 +566,17 @@ void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
                 SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
                 SDL_RenderFillRect(renderer,&base);
                 if (tile==5 || tile==6 || tile==7) {
-                    SDL_Rect liquid{px,py,20,10};
-                    SDL_SetRenderDrawColor(renderer,liquidColor.r,liquidColor.g,liquidColor.b,255);
-                    SDL_RenderFillRect(renderer,&liquid);
+                    const GameAsset hazardAsset = water ? GameAsset::WaterHazard :
+                        (black ? GameAsset::BlackHazard : GameAsset::FireHazard);
+                    SDL_Texture* hazardTexture = assets.get(hazardAsset);
+                    if (hazardTexture) {
+                        SDL_Rect hazardRect{px,py,20,20};
+                        SDL_RenderCopy(renderer,hazardTexture,nullptr,&hazardRect);
+                    } else {
+                        SDL_Rect liquid{px,py,20,10};
+                        SDL_SetRenderDrawColor(renderer,liquidColor.r,liquidColor.g,liquidColor.b,255);
+                        SDL_RenderFillRect(renderer,&liquid);
+                    }
                 } else {
                     SDL_FPoint tri[3];
                     if (tile==51 || tile==61 || tile==71) { tri[0]={static_cast<float>(px),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
@@ -644,19 +652,28 @@ void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
         const b2Vec2 pos = pusher.body->GetPosition();
         const int cx=static_cast<int>(pos.x*kPixelsPerUnit);
         const int top=static_cast<int>((pos.y+0.2f)*kPixelsPerUnit);
-        SDL_SetRenderDrawColor(renderer,42,39,34,255);
-        SDL_Rect housing{cx-15,top+4,30,18};
-        SDL_RenderFillRect(renderer,&housing);
-        SDL_SetRenderDrawColor(renderer,112,104,88,255);
-        SDL_RenderDrawRect(renderer,&housing);
-        SDL_Rect plate{cx-10,top,20,7};
-        SDL_SetRenderDrawColor(renderer,pusher.pressed ? 230 : 178,
-            pusher.pressed ? 174 : 150,pusher.pressed ? 72 : 92,255);
-        SDL_RenderFillRect(renderer,&plate);
-        SDL_SetRenderDrawColor(renderer,235,211,145,255);
-        SDL_RenderDrawLine(renderer,cx-8,top+1,cx+8,top+1);
-        drawFilledCircle(renderer,cx,top+14,3,
-            pusher.pressed ? SDL_Color{90,230,120,255} : SDL_Color{90,80,62,255});
+        if (assets.get(GameAsset::Button)) {
+            SDL_Rect buttonDst{cx-15,top-2,30,26};
+            SDL_RenderCopy(renderer,assets.get(GameAsset::Button),nullptr,&buttonDst);
+            if (pusher.pressed) {
+                SDL_SetRenderDrawColor(renderer,100,245,135,220);
+                SDL_RenderDrawRect(renderer,&buttonDst);
+            }
+        } else {
+            SDL_SetRenderDrawColor(renderer,42,39,34,255);
+            SDL_Rect housing{cx-15,top+4,30,18};
+            SDL_RenderFillRect(renderer,&housing);
+            SDL_SetRenderDrawColor(renderer,112,104,88,255);
+            SDL_RenderDrawRect(renderer,&housing);
+            SDL_Rect plate{cx-10,top,20,7};
+            SDL_SetRenderDrawColor(renderer,pusher.pressed ? 230 : 178,
+                pusher.pressed ? 174 : 150,pusher.pressed ? 72 : 92,255);
+            SDL_RenderFillRect(renderer,&plate);
+            SDL_SetRenderDrawColor(renderer,235,211,145,255);
+            SDL_RenderDrawLine(renderer,cx-8,top+1,cx+8,top+1);
+            drawFilledCircle(renderer,cx,top+14,3,
+                pusher.pressed ? SDL_Color{90,230,120,255} : SDL_Color{90,80,62,255});
+        }
     }
 
     // Hinged lever and stone mounting plate.
