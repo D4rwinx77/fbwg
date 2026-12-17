@@ -17,6 +17,7 @@ Player::Player(b2World& world, Kind kind, const b2Vec2& start)
     bodyDef.position = start;
     bodyDef.fixedRotation = true;
     body_ = world.CreateBody(&bodyDef);
+    body_->GetUserData().pointer = reinterpret_cast<uintptr_t>(this);
 
     b2CircleShape bodyShape;
     bodyShape.m_radius = kPlayerRadius;
