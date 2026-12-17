@@ -6,7 +6,9 @@
 
 class Level {
 public:
-    explicit Level(b2World& world);
+    explicit Level(b2World& world, int levelNumber = 1);
+    const b2Vec2& fireboyStart() const { return fireboyStart_; }
+    const b2Vec2& watergirlStart() const { return watergirlStart_; }
     void render(SDL_Renderer* renderer) const;
     void collectDiamond(b2Body* diamondBody);
     void handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl);
@@ -14,6 +16,11 @@ public:
 
 private:
     b2World* world_{};
+    int levelNumber_{1};
+    b2Vec2 fireboyStart_{2.0f,27.0f};
+    b2Vec2 watergirlStart_{2.0f,23.0f};
+    b2Vec2 fireboyExit_{32.0f,4.5f};
+    b2Vec2 watergirlExit_{35.0f,4.5f};
     std::vector<bool> collectedDiamonds_;
     b2Body* movingBox_{};
     b2Body* slidingPlatform_{};
