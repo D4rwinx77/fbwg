@@ -183,11 +183,7 @@ bool Game::initialize() {
         return false;
     }
 
-    world_ = std::make_unique<b2World>(b2Vec2(0.0f, 26.0f));
-    world_->SetContactListener(&hazardListener_);
-    level_ = std::make_unique<Level>(*world_);
-    fireboy_ = std::make_unique<Player>(*world_, Player::Kind::Fireboy, kFireboyStart);
-    watergirl_ = std::make_unique<Player>(*world_, Player::Kind::Watergirl, kWatergirlStart);
+    loadLevel(1);
     running_ = true;
     return true;
 }
@@ -213,8 +209,8 @@ void Game::run() {
             }
             hazardListener_.collectedDiamonds.clear();
 
-            if (hazardListener_.fireboyDead) { fireboy_->reset(kFireboyStart); hazardListener_.fireboyDead = false; }
-            if (hazardListener_.watergirlDead) { watergirl_->reset(kWatergirlStart); hazardListener_.watergirlDead = false; }
+            if (hazardListener_.fireboyDead) { fireboy_->reset(level_->fireboyStart()); hazardListener_.fireboyDead = false; }
+            if (hazardListener_.watergirlDead) { watergirl_->reset(level_->watergirlStart()); hazardListener_.watergirlDead = false; }
 
             if (!levelComplete_ && hazardListener_.fireboyExitContacts > 0 &&
                 hazardListener_.watergirlExitContacts > 0) {
@@ -232,12 +228,36 @@ void Game::processEvents() {
     while (SDL_PollEvent(&event)) {
         if (event.type == SDL_QUIT) running_ = false;
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) running_ = false;
+        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_n &&
+            levelComplete_ && currentLevel_ < 2) {
+            loadLevel(currentLevel_ + 1);
+            continue;
+        }
         if (fireboy_) fireboy_->handleEvent(event);
         if (watergirl_) watergirl_->handleEvent(event);
         if (level_ && fireboy_ && watergirl_) {
             level_->handleEvent(event,fireboy_->body()->GetPosition(),watergirl_->body()->GetPosition());
         }
     }
+}
+
+void Game::loadLevel(int levelNumber) {
+    fireboy_.reset();
+    watergirl_.reset();
+    level_.reset();
+    world_.reset();
+
+    hazardListener_ = HazardContactListener{};
+    levelComplete_ = false;
+    currentLevel_ = levelNumber;
+    world_ = std::make_unique<b2World>(b2Vec2(0.0f,26.0f));
+    world_->SetContactListener(&hazardListener_);
+    level_ = std::make_unique<Level>(*world_,currentLevel_);
+    fireboy_ = std::make_unique<Player>(*world_,Player::Kind::Fireboy,level_->fireboyStart());
+    watergirl_ = std::make_unique<Player>(*world_,Player::Kind::Watergirl,level_->watergirlStart());
+    SDL_SetWindowTitle(window_,currentLevel_ == 1
+        ? "Fireboy & Watergirl — Adventure 1"
+        : "Fireboy & Watergirl — Adventure 2");
 }
 
 void Game::update(float) {
@@ -262,6 +282,12 @@ void Game::render() {
         SDL_SetRenderDrawColor(renderer_,105,205,130,255);
         SDL_RenderDrawRect(renderer_,&banner);
         drawCompletionText(renderer_,306,15);
+        if (currentLevel_ < 2) {
+            SDL_SetRenderDrawColor(renderer_,245,250,245,255);
+            SDL_RenderDrawLine(renderer_,383,43,383,51);
+            SDL_RenderDrawLine(renderer_,383,43,390,51);
+            SDL_RenderDrawLine(renderer_,390,43,390,51);
+        }
     }
     SDL_RenderPresent(renderer_);
 }
