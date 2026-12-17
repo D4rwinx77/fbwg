@@ -2,13 +2,14 @@
 
 #include <SDL.h>
 #include <array>
+#include <cstddef>
 
 enum class GameAsset {
     Fireboy, Watergirl,
     Ground1, Ground2, Ground3, Ground4, Ground5,
     BlueDiamond, RedDiamond, SilverDiamond,
     FinishBoy, FinishGirl,
-    Lever, LeverBase, Platform, MovingBox, Button,
+    Lever, LeverBase, Platform, MovingBox, Button,\n    WaterHazard, FireHazard, BlackHazard,
     Count
 };
 
