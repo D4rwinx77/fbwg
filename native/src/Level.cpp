@@ -618,11 +618,13 @@ void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     const int waterExitY=static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit);
     if (assets.get(GameAsset::FinishBoy)) {
         SDL_Rect dst{fireExitX-16,fireExitY-46,32,46};
-        SDL_RenderCopy(renderer,assets.get(GameAsset::FinishBoy),nullptr,&dst);
+        SDL_RenderCopy(renderer,assets.getAnimated(GameAsset::FinishBoy,
+            SDL_GetTicks() / 105u),nullptr,&dst);
     } else drawExit(renderer,fireExitX,fireExitY,SDL_Color{238,76,42,255});
     if (assets.get(GameAsset::FinishGirl)) {
         SDL_Rect dst{waterExitX-16,waterExitY-46,32,46};
-        SDL_RenderCopy(renderer,assets.get(GameAsset::FinishGirl),nullptr,&dst);
+        SDL_RenderCopy(renderer,assets.getAnimated(GameAsset::FinishGirl,
+            SDL_GetTicks() / 105u),nullptr,&dst);
     } else drawExit(renderer,waterExitX,waterExitY,SDL_Color{50,150,235,255});
 
     for (const auto& platform : extraPlatforms_) {
