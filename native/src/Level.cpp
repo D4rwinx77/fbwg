@@ -568,7 +568,8 @@ void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
                 if (tile==5 || tile==6 || tile==7) {
                     const GameAsset hazardAsset = water ? GameAsset::WaterHazard :
                         (black ? GameAsset::BlackHazard : GameAsset::FireHazard);
-                    SDL_Texture* hazardTexture = assets.get(hazardAsset);
+                    SDL_Texture* hazardTexture = assets.getAnimated(
+                        hazardAsset, SDL_GetTicks() / 75u);
                     if (hazardTexture) {
                         SDL_Rect hazardRect{px,py,20,20};
                         SDL_RenderCopy(renderer,hazardTexture,nullptr,&hazardRect);
@@ -578,12 +579,23 @@ void Level::render(SDL_Renderer* renderer, const GameAssets& assets) const {
                         SDL_RenderFillRect(renderer,&liquid);
                     }
                 } else {
-                    SDL_FPoint tri[3];
-                    if (tile==51 || tile==61 || tile==71) { tri[0]={static_cast<float>(px),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
-                    else { tri[0]={static_cast<float>(px+20),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
-                    SDL_Vertex v[3]{};
-                    for (int i=0;i<3;++i) { v[i].position=tri[i]; v[i].color=liquidColor; }
-                    SDL_RenderGeometry(renderer,nullptr,v,3,nullptr,0);
+                    const GameAsset triangleAsset = water ? GameAsset::WaterHazardTriangle :
+                        (black ? GameAsset::BlackHazardTriangle : GameAsset::FireHazardTriangle);
+                    SDL_Texture* triangleTexture = assets.getAnimated(
+                        triangleAsset, SDL_GetTicks() / 75u);
+                    const bool flip = tile==52 || tile==62 || tile==72;
+                    if (triangleTexture) {
+                        SDL_Rect triangleRect{px,py,20,20};
+                        SDL_RenderCopyEx(renderer,triangleTexture,nullptr,&triangleRect,
+                            0.0,nullptr,flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+                    } else {
+                        SDL_FPoint tri[3];
+                        if (!flip) { tri[0]={static_cast<float>(px),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
+                        else { tri[0]={static_cast<float>(px+20),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
+                        SDL_Vertex v[3]{};
+                        for (int i=0;i<3;++i) { v[i].position=tri[i]; v[i].color=liquidColor; }
+                        SDL_RenderGeometry(renderer,nullptr,v,3,nullptr,0);
+                    }
                 }
             } else if ((tile==1001 || tile==1002 || tile==1003) && !collectedDiamonds_[row*kMapWidth+col]) {
                 const SDL_Color color = tile==1001 ? SDL_Color{50,170,250,255} :
