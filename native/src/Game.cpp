@@ -203,7 +203,7 @@ void Game::processEvents() {
         if (fireboy_) fireboy_->handleEvent(event);
         if (watergirl_) watergirl_->handleEvent(event);
         if (level_ && fireboy_ && watergirl_) {
-            level_->handleEvent(event,fireboy_->position(),watergirl_->position());
+            level_->handleEvent(event,fireboy_->body()->GetPosition(),watergirl_->body()->GetPosition());
         }
     }
 }
