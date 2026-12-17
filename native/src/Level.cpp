@@ -191,12 +191,26 @@ Level::Level(b2World& world, int levelNumber)
 
     if (levelNumber_ == 2) {
         // Adventure 2: original hanging platforms and guided sliding platforms.
-        for (const b2Vec2& position : {b2Vec2(12.0f,7.0f), b2Vec2(26.0f,7.0f)}) {
+        // These are suspended six units below their ceiling anchors, just like
+        // CreateHangingPlatform(..., "down") in the original Flash source.
+        for (const b2Vec2& anchor : {b2Vec2(12.0f,7.0f), b2Vec2(26.0f,7.0f)}) {
             b2BodyDef hangingDef;
-            hangingDef.position = position;
+            hangingDef.type = b2_dynamicBody;
+            hangingDef.position.Set(anchor.x,anchor.y+6.0f);
+            hangingDef.linearDamping = 0.15f;
             b2Body* hanging = world.CreateBody(&hangingDef);
-            addBox(hanging,0.0f,0.0f,2.0f,0.5f);
-            extraPlatforms_.push_back({hanging,2.0f,0.5f});
+            b2PolygonShape hangingShape;
+            hangingShape.SetAsBox(2.0f,0.5f);
+            b2FixtureDef hangingFixture;
+            hangingFixture.shape = &hangingShape;
+            hangingFixture.density = 1.5f;
+            hangingFixture.friction = 0.3f;
+            hanging->CreateFixture(&hangingFixture);
+            b2DistanceJointDef rope;
+            rope.Initialize(hanging,world.GetGroundBody(),hanging->GetWorldCenter(),anchor);
+            rope.collideConnected = true;
+            world.CreateJoint(&rope);
+            extraPlatforms_.push_back({hanging,2.0f,0.5f,anchor,true});
         }
 
         const auto addLift = [&world,this,ground](const b2Vec2& position, float halfWidth,
@@ -213,18 +227,86 @@ Level::Level(b2World& world, int levelNumber)
             liftFixture.density = 0.1f;
             liftFixture.friction = 0.3f;
             lift->CreateFixture(&liftFixture);
-            extraPlatforms_.push_back({lift,halfWidth,halfHeight});
+            extraPlatforms_.push_back({lift,halfWidth,halfHeight,b2Vec2_zero,false});
             b2PrismaticJointDef liftJoint;
             liftJoint.Initialize(lift,ground,lift->GetWorldCenter(),axis);
             liftJoint.lowerTranslation = lowerLimit;
             liftJoint.upperTranslation = 0.0f;
             liftJoint.enableLimit = true;
             liftJoint.maxMotorForce = 500.0f;
-            liftJoint.enableMotor = false;
+            liftJoint.motorSpeed = 2.0f;
+            liftJoint.enableMotor = true;
             world.CreateJoint(&liftJoint);
         };
         addLift(b2Vec2(19.0f,18.5f),2.0f,0.5f,b2Vec2(0.0f,-1.0f),-4.5f);
         addLift(b2Vec2(23.5f,5.0f),0.5f,2.5f,b2Vec2(-1.0f,0.0f),-4.5f);
+
+        // Four original pressure buttons: two operate the vertical lift,
+        // and two operate the horizontal lift.
+        auto* verticalLift = static_cast<b2PrismaticJoint*>(world.GetJointList());
+        auto* horizontalLift = static_cast<b2PrismaticJoint*>(world.GetJointList());
+        for (b2Joint* joint=world.GetJointList(); joint; joint=joint->GetNext()) {
+            if (joint->GetType()!=e_prismaticJoint) continue;
+            auto* slide=static_cast<b2PrismaticJoint*>(joint);
+            const b2Vec2 axis=slide->GetLocalAxisA();
+            if (std::abs(axis.y)>0.9f && !verticalLift) verticalLift=slide;
+            if (std::abs(axis.x)>0.9f && !horizontalLift) horizontalLift=slide;
+        }
+        // The first two newly-created prismatic joints are the two level lifts.
+        verticalLift = nullptr;
+        horizontalLift = nullptr;
+        for (b2Joint* joint=world.GetJointList(); joint; joint=joint->GetNext()) {
+            if (joint->GetType()!=e_prismaticJoint) continue;
+            auto* slide=static_cast<b2PrismaticJoint*>(joint);
+            const b2Vec2 anchor=slide->GetAnchorA();
+            if (!verticalLift && std::abs(anchor.x-19.0f)<0.2f) verticalLift=slide;
+            if (!horizontalLift && std::abs(anchor.x-23.5f)<0.2f) horizontalLift=slide;
+        }
+
+        const auto createLevel2Pusher = [this,&world,ground](float x,float y,b2PrismaticJoint* linked) {
+            b2BodyDef def;
+            def.type=b2_dynamicBody;
+            def.position.Set(x,y);
+            def.linearDamping=0.5f;
+            b2Body* body=world.CreateBody(&def);
+            b2PolygonShape plate;
+            plate.SetAsBox(0.5f,0.4f,b2Vec2(0.0f,0.6f),0.0f);
+            b2FixtureDef plateFixture;
+            plateFixture.shape=&plate;
+            plateFixture.density=0.001f;
+            plateFixture.friction=0.0f;
+            plateFixture.filter.groupIndex=-8;
+            body->CreateFixture(&plateFixture);
+            b2PolygonShape left;
+            const b2Vec2 lv[3]={b2Vec2(-1.0f,1.0f),b2Vec2(-0.5f,0.2f),b2Vec2(-0.5f,1.0f)};
+            left.Set(lv,3);
+            b2FixtureDef side;
+            side.shape=&left; side.density=0.001f; side.friction=0.0f; side.filter.groupIndex=-8;
+            body->CreateFixture(&side);
+            b2PolygonShape right;
+            const b2Vec2 rv[3]={b2Vec2(0.5f,0.2f),b2Vec2(1.0f,1.0f),b2Vec2(0.5f,1.0f)};
+            right.Set(rv,3);
+            side.shape=&right;
+            body->CreateFixture(&side);
+            b2PrismaticJointDef defJoint;
+            defJoint.Initialize(body,ground,body->GetWorldCenter(),b2Vec2(0.0f,1.0f));
+            defJoint.lowerTranslation=-1.0f/3.0f;
+            defJoint.upperTranslation=0.1f;
+            defJoint.enableLimit=true;
+            defJoint.motorSpeed=1.0f;
+            defJoint.maxMotorForce=1.0f;
+            defJoint.enableMotor=true;
+            auto* button=static_cast<b2PrismaticJoint*>(world.CreateJoint(&defJoint));
+            pushers_.push_back({body,button,linked,y,false});
+        };
+        if (verticalLift) {
+            createLevel2Pusher(30.5f,20.0f,verticalLift);
+            createLevel2Pusher(7.5f,20.0f,verticalLift);
+        }
+        if (horizontalLift) {
+            createLevel2Pusher(28.5f,4.0f,horizontalLift);
+            createLevel2Pusher(9.5f,4.0f,horizontalLift);
+        }
         return;
     }
 
@@ -337,7 +419,7 @@ Level::Level(b2World& world, int levelNumber)
         pusherJointDef.maxMotorForce = 1.0f;
         pusherJointDef.enableMotor = true;
         auto* pusherJoint = static_cast<b2PrismaticJoint*>(world.CreateJoint(&pusherJointDef));
-        pushers_.push_back({pusher,pusherJoint,y,false});
+        pushers_.push_back({pusher,pusherJoint,nullptr,y,false});
     };
 
     createPusher(29.5f,10.0f);
@@ -386,12 +468,23 @@ void Level::update() {
         pusher.pressed = displacement > 0.25f;
         anyPusherPressed = anyPusherPressed || pusher.pressed;
 
-        // The plate yields under a player's weight, then rises after release.
-        pusher.joint->SetMotorSpeed(pusher.pressed ? 1.0f : 2.0f);
+        // A weighted button sinks; after release its small motor raises it.
+        pusher.joint->SetMotorSpeed(1.0f);
         pusher.joint->SetMaxMotorForce(pusher.pressed ? 0.1f : 1.0f);
     }
 
-    // Both original floor buttons are linked to the same lift (OR logic).
+    // Each pair of buttons shares one platform. Either button can activate it.
+    for (auto& pusher : pushers_) {
+        if (!pusher.linkedPlatform) continue;
+        const bool groupPressed = std::any_of(pushers_.begin(),pushers_.end(),
+            [&pusher](const PusherControl& other) {
+                return other.linkedPlatform == pusher.linkedPlatform && other.pressed;
+            });
+        pusher.linkedPlatform->EnableMotor(true);
+        pusher.linkedPlatform->SetMotorSpeed(groupPressed ? -2.0f : 2.0f);
+    }
+
+    // Adventure 1's two pushers share a single lift.
     if (pusherPlatformJoint_) {
         pusherPlatformJoint_->EnableMotor(true);
         pusherPlatformJoint_->SetMotorSpeed(anyPusherPressed ? -2.0f : 2.0f);
@@ -452,7 +545,7 @@ void Level::render(SDL_Renderer* renderer) const {
     const SDL_Color stone{105,91,72,255};
     for (int row=0; row<kMapHeight; ++row) {
         for (int col=0; col<kMapWidth; ++col) {
-            const int tile=kAdventure1Map[row][col];
+            const int tile=map[row][col];
             const int px=static_cast<int>((col-0.5f)*kPixelsPerUnit);
             const int py=static_cast<int>((row-0.5f)*kPixelsPerUnit);
             SDL_Rect rect{px,py,20,20};
@@ -501,8 +594,15 @@ void Level::render(SDL_Renderer* renderer) const {
     drawExit(renderer,static_cast<int>(watergirlExit_.x*kPixelsPerUnit),
         static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
 
-    for (const auto& platform : extraPlatforms_)
+    for (const auto& platform : extraPlatforms_) {
+        if (platform.hanging) {
+            const b2Vec2 end=platform.body->GetPosition();
+            SDL_SetRenderDrawColor(renderer,170,150,115,255);
+            SDL_RenderDrawLineF(renderer,platform.ropeAnchor.x*kPixelsPerUnit,
+                platform.ropeAnchor.y*kPixelsPerUnit,end.x*kPixelsPerUnit,end.y*kPixelsPerUnit);
+        }
         drawPhysicsBox(renderer,platform.body,platform.halfWidth,platform.halfHeight,SDL_Color{150,158,169,255});
+    }
     if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
     if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
     if (pusherPlatform_) drawPhysicsBox(renderer,pusherPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
