@@ -28,6 +28,13 @@ public:
         if (count == 0) return nullptr;
         return animatedFrames_[index][frameNumber % count];
     }
+    SDL_Texture* getFrame(GameAsset asset, std::size_t frameIndex) const {
+        const std::size_t index = static_cast<std::size_t>(asset);
+        const std::size_t count = frameCounts_[index];
+        if (count == 0) return nullptr;
+        if (frameIndex >= count) frameIndex = count - 1;
+        return animatedFrames_[index][frameIndex];
+    }
 
 private:
     static constexpr std::size_t kMaxAnimationFrames = 24;
