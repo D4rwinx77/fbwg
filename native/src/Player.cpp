@@ -51,6 +51,7 @@ Player::Player(b2World& world, Kind kind, const b2Vec2& start)
 }
 
 void Player::handleEvent(const SDL_Event& event) {
+    if (!body_->IsEnabled() || dying_) return;
     const bool fire = kind_ == Kind::Fireboy;
     const SDL_Keycode leftKey = fire ? SDLK_a : SDLK_LEFT;
     const SDL_Keycode rightKey = fire ? SDLK_d : SDLK_RIGHT;
@@ -69,6 +70,7 @@ void Player::handleEvent(const SDL_Event& event) {
 }
 
 void Player::update() {
+    if (!body_->IsEnabled() && !dying_) return;
     if (dying_) {
         deathFrame_ = std::min(deathFrame_ + 1, 31);
         return;
