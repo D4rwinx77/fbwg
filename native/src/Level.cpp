@@ -7,6 +7,9 @@ namespace {
 constexpr float kPixelsPerUnit = 20.0f;
 constexpr int kMapWidth = 39;
 constexpr int kMapHeight = 29;
+constexpr uintptr_t kBlueDiamond = 11u;
+constexpr uintptr_t kRedDiamond = 12u;
+constexpr uintptr_t kSilverDiamond = 13u;
 
 void addBox(b2Body* body, float x, float y, float halfWidth, float halfHeight) {
     b2PolygonShape shape;
@@ -22,6 +25,24 @@ void addSensor(b2Body* body, float x, float y, float halfWidth, float halfHeight
     fixture.isSensor = true;
     fixture.userData.pointer = hazard;
     body->CreateFixture(&fixture);
+}
+
+void addDiamond(b2World& world, int col, int row, int tile) {
+    b2BodyDef bodyDef;
+    bodyDef.position.Set(static_cast<float>(col), static_cast<float>(row));
+    b2Body* body = world.CreateBody(&bodyDef);
+
+    b2PolygonShape shape;
+    shape.SetAsBox(0.42f, 0.42f);
+    b2FixtureDef fixture;
+    fixture.shape = &shape;
+    fixture.isSensor = true;
+    fixture.userData.pointer = tile == 1001 ? kBlueDiamond :
+        (tile == 1002 ? kRedDiamond : kSilverDiamond);
+    body->CreateFixture(&fixture);
+
+    // Store the map cell as a non-zero index so it can be marked collected later.
+    body->GetUserData().pointer = static_cast<uintptr_t>(row * kMapWidth + col + 1);
 }
 
 void addTriangle(b2Body* body, int tile, int x, int y) {
@@ -58,9 +79,18 @@ void drawTriangle(SDL_Renderer* renderer, int tile, int x, int y) {
     }
     SDL_RenderGeometry(renderer,nullptr,vertices,3,nullptr,0);
 }
+
+void drawDiamond(SDL_Renderer* renderer, int cx, int cy, SDL_Color color) {
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);
+    SDL_RenderDrawLine(renderer,cx,cy-8,cx+6,cy);
+    SDL_RenderDrawLine(renderer,cx+6,cy,cx,cy+8);
+    SDL_RenderDrawLine(renderer,cx,cy+8,cx-6,cy);
+    SDL_RenderDrawLine(renderer,cx-6,cy,cx,cy-8);
+    SDL_RenderDrawLine(renderer,cx,cy-8,cx,cy+8);
+}
 }
 
-Level::Level(b2World& world) : world_(&world) {
+Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kMapHeight, false) {
     b2BodyDef groundDef;
     b2Body* ground = world.CreateBody(&groundDef);
     for (int row=0; row<kMapHeight; ++row) {
@@ -78,9 +108,21 @@ Level::Level(b2World& world) : world_(&world) {
                 addBox(ground,static_cast<float>(col),static_cast<float>(row)+0.25f,0.5f,0.25f);
                 const int slope = (tile==51 || tile==61 || tile==71) ? -1 : -2;
                 addTriangle(ground,slope,col,row);
+            } else if (tile==1001 || tile==1002 || tile==1003) {
+                addDiamond(world,col,row,tile);
             }
         }
     }
+}
+
+void Level::collectDiamond(b2Body* diamondBody) {
+    if (!diamondBody) return;
+    const uintptr_t encodedIndex = diamondBody->GetUserData().pointer;
+    if (encodedIndex == 0 || encodedIndex > collectedDiamonds_.size()) return;
+    const std::size_t index = static_cast<std::size_t>(encodedIndex - 1);
+    if (collectedDiamonds_[index]) return;
+    collectedDiamonds_[index] = true;
+    world_->DestroyBody(diamondBody);
 }
 
 void Level::render(SDL_Renderer* renderer) const {
@@ -117,12 +159,10 @@ void Level::render(SDL_Renderer* renderer) const {
                     for (int i=0;i<3;++i) { v[i].position=tri[i]; v[i].color=liquidColor; }
                     SDL_RenderGeometry(renderer,nullptr,v,3,nullptr,0);
                 }
-            } else if (tile==1001 || tile==1002 || tile==1003) {
-                SDL_Rect gem{px+6,py+6,8,8};
-                if (tile==1001) SDL_SetRenderDrawColor(renderer,50,170,250,255);
-                else if (tile==1002) SDL_SetRenderDrawColor(renderer,245,60,60,255);
-                else SDL_SetRenderDrawColor(renderer,225,230,240,255);
-                SDL_RenderFillRect(renderer,&gem);
+            } else if ((tile==1001 || tile==1002 || tile==1003) && !collectedDiamonds_[row*kMapWidth+col]) {
+                const SDL_Color color = tile==1001 ? SDL_Color{50,170,250,255} :
+                    (tile==1002 ? SDL_Color{245,60,60,255} : SDL_Color{225,230,240,255});
+                drawDiamond(renderer,px+10,py+10,color);
             }
         }
     }
