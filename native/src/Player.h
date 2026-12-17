@@ -19,6 +19,7 @@ public:
 private:
     b2World* world_{};
     b2Body* body_{};
+    b2Fixture* feetFixture_{};
     Kind kind_{};
     bool left_{false};
     bool right_{false};
