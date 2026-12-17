@@ -105,10 +105,24 @@ void Player::update() {
     jumpQueued_ = false;
 }
 
-void Player::render(SDL_Renderer* renderer) const {
+void Player::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     const b2Vec2 p = body_->GetPosition();
     const b2Vec2 velocity = body_->GetLinearVelocity();
     const bool fire = kind_ == Kind::Fireboy;
+    SDL_Texture* originalSprite = assets.get(fire ? GameAsset::Fireboy : GameAsset::Watergirl);
+    if (originalSprite) {
+        const bool walking = grounded_ && std::abs(velocity.x) > 0.45f;
+        const float time = static_cast<float>(SDL_GetTicks()) / 1000.0f;
+        const int bob = walking ? static_cast<int>(std::abs(std::sin(time * 26.0f)) * 2.0f) : 0;
+        const int cx = static_cast<int>(p.x * kPixelsPerUnit);
+        const int cy = static_cast<int>(p.y * kPixelsPerUnit) - bob;
+        SDL_Rect destination{cx - 15, cy - 25, 30, 40};
+        const SDL_RendererFlip flip = velocity.x < -0.2f
+            ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
+        SDL_RenderCopyEx(renderer, originalSprite, nullptr, &destination, 0.0,
+                         nullptr, flip);
+        return;
+    }
     const SDL_Color main = fire ? SDL_Color{226,76,43,255} : SDL_Color{52,145,220,255};
     const SDL_Color shade = fire ? SDL_Color{115,39,31,255} : SDL_Color{25,75,135,255};
     const SDL_Color highlight = fire ? SDL_Color{255,190,76,255} : SDL_Color{125,225,255,255};
