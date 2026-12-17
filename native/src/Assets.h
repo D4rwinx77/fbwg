@@ -12,6 +12,7 @@ enum class GameAsset {
     Lever, LeverBase, Platform, MovingBox, Button,
     WaterHazard, FireHazard, BlackHazard,
     WaterHazardTriangle, FireHazardTriangle, BlackHazardTriangle,
+    DeathFire,
     Count
 };
 
@@ -37,7 +38,7 @@ public:
     }
 
 private:
-    static constexpr std::size_t kMaxAnimationFrames = 24;
+    static constexpr std::size_t kMaxAnimationFrames = 50;
     std::array<SDL_Texture*, static_cast<std::size_t>(GameAsset::Count)> textures_{};
     std::array<std::array<SDL_Texture*, kMaxAnimationFrames>,
                static_cast<std::size_t>(GameAsset::Count)> animatedFrames_{};
