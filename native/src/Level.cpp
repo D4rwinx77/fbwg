@@ -198,7 +198,7 @@ Level::Level(b2World& world, int levelNumber)
             extraPlatforms_.push_back({hanging,2.0f,0.5f});
         }
 
-        const auto addLift = [&world,ground](const b2Vec2& position, float halfWidth,
+        const auto addLift = [&world,this,ground](const b2Vec2& position, float halfWidth,
                                              float halfHeight, const b2Vec2& axis,
                                              float lowerLimit) {
             b2BodyDef liftDef;
