@@ -12,7 +12,7 @@ enum class GameAsset {
     Lever, LeverBase, Platform, MovingBox, Button,
     WaterHazard, FireHazard, BlackHazard,
     WaterHazardTriangle, FireHazardTriangle, BlackHazardTriangle,
-    DeathFire,
+    DeathFire, FireStairs, WaterStairs,
     Count
 };
 
