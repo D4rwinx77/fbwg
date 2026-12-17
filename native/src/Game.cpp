@@ -49,6 +49,37 @@ void drawCounter(SDL_Renderer* renderer, int x, int y, SDL_Color color, int coun
     if (count>=10) drawDigit(renderer,x+17,y+1,count/10);
     drawDigit(renderer,x+(count>=10?26:17),y+1,count%10);
 }
+
+void drawCompletionText(SDL_Renderer* renderer, int x, int y) {
+    // Compact 5x7 bitmap font for the completion banner.
+    struct Glyph { char character; unsigned char rows[7]; };
+    static constexpr Glyph font[] = {
+        {'A',{14,17,17,31,17,17,17}}, {'C',{14,17,16,16,16,17,14}},
+        {'E',{31,16,16,30,16,16,31}}, {'L',{16,16,16,16,16,16,31}},
+        {'M',{17,27,21,21,17,17,17}}, {'N',{17,25,25,21,19,19,17}},
+        {'O',{14,17,17,17,17,17,14}}, {'P',{30,17,17,30,16,16,16}},
+        {'T',{31,4,4,4,4,4,4}}, {' ' ,{0,0,0,0,0,0,0}}
+    };
+    const char* message = "LEVEL COMPLETE";
+    SDL_SetRenderDrawColor(renderer,245,250,245,255);
+    for (const char* cursor=message; *cursor; ++cursor) {
+        const Glyph* glyph=nullptr;
+        for (const auto& candidate : font) {
+            if (candidate.character==*cursor) { glyph=&candidate; break; }
+        }
+        if (glyph) {
+            for (int row=0; row<7; ++row) {
+                for (int col=0; col<5; ++col) {
+                    if (glyph->rows[row] & (1u << (4-col))) {
+                        SDL_Rect pixel{x+col*2,y+row*2,2,2};
+                        SDL_RenderFillRect(renderer,&pixel);
+                    }
+                }
+            }
+        }
+        x += 12;
+    }
+}
 }
 
 void HazardContactListener::BeginContact(b2Contact* contact) {
@@ -225,9 +256,12 @@ void Game::render() {
     drawCounter(renderer_,58,12,SDL_Color{245,60,60,255},hazardListener_.redCount);
     drawCounter(renderer_,104,12,SDL_Color{225,230,240,255},hazardListener_.silverCount);
     if (levelComplete_) {
-        SDL_SetRenderDrawColor(renderer_,35,110,65,230);
-        SDL_Rect banner{290,12,200,20};
+        SDL_SetRenderDrawColor(renderer_,20,76,43,245);
+        SDL_Rect banner{282,8,216,30};
         SDL_RenderFillRect(renderer_,&banner);
+        SDL_SetRenderDrawColor(renderer_,105,205,130,255);
+        SDL_RenderDrawRect(renderer_,&banner);
+        drawCompletionText(renderer_,306,15);
     }
     SDL_RenderPresent(renderer_);
 }
