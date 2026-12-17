@@ -50,3 +50,6 @@ CMake downloads SDL2 and Box2D at configure time. An internet connection is requ
 ## Adventure progression
 
 Adventure 1 and the original Adventure 2 tile layout are included. After both characters reach their exits, press **N** to load Adventure 2. Level 2 uses its own start/exit coordinates, diamonds, hazards, hanging platforms, and sliding-platform collision bodies.
+
+
+Adventure 2 now renders its own extracted tile map, includes physically suspended rope platforms, and has four pressure buttons linked in pairs to the two sliding platforms.
