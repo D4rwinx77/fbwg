@@ -297,14 +297,15 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
     b2BodyDef leverDef;
     leverDef.type = b2_dynamicBody;
     leverDef.position.Set(10.0f,19.0f);
-    leverDef.angularDamping = 3.0f;
+    leverDef.angle = 0.0f;
+    leverDef.angularDamping = 2.0f;
     leverBody_ = world.CreateBody(&leverDef);
     b2PolygonShape leverShape;
-    leverShape.SetAsBox(0.18f,0.75f);
+    leverShape.SetAsBox(0.25f,0.75f);
     b2FixtureDef leverFixture;
     leverFixture.shape = &leverShape;
-    leverFixture.density = 0.5f;
-    leverFixture.friction = 0.35f;
+    leverFixture.density = 0.1f;
+    leverFixture.friction = 0.1f;
     leverBody_->CreateFixture(&leverFixture);
 
     b2RevoluteJointDef leverJointDef;
@@ -313,9 +314,15 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
     leverJointDef.upperAngle = 0.2f * b2_pi;
     leverJointDef.enableLimit = true;
     leverJointDef.enableMotor = true;
-    leverJointDef.motorSpeed = 0.0f;
-    leverJointDef.maxMotorTorque = 0.8f;
+    leverJointDef.motorSpeed = 2.0f;
+    leverJointDef.maxMotorTorque = 1.0f;
     leverJoint_ = static_cast<b2RevoluteJoint*>(world.CreateJoint(&leverJointDef));
+
+    // The original Adventure 1 switch starts in its right-hand position.
+    // The first lift is already enabled but rests at its upper travel limit.
+    platformEnabled_ = false;
+    platformJoint_->EnableMotor(true);
+    platformJoint_->SetMotorSpeed(2.0f);
 }
 
 void Level::handleEvent(const SDL_Event&, const b2Vec2&, const b2Vec2&) {
@@ -340,16 +347,32 @@ void Level::update() {
 
     if (leverJoint_) {
         const float angle = leverJoint_->GetJointAngle();
-        if (leverArmed_ && angle < -0.20f) {
-            platformEnabled_ = !platformEnabled_;
-            leverArmed_ = false;
-            platformJoint_->EnableMotor(true);
-            platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
-        }
-        if (!leverArmed_ && std::abs(angle) < 0.08f) leverArmed_ = true;
 
-        // A light centering motor returns the lever after it has been pushed.
-        leverJoint_->SetMotorSpeed(angle < -0.06f ? 1.5f : (angle > 0.06f ? -1.5f : 0.0f));
+        // Crossing the centre toggles the two-position switch exactly once.
+        if (leverArmed_ && angle < -0.16f && !platformEnabled_) {
+            platformEnabled_ = true;
+            leverArmed_ = false;
+        } else if (leverArmed_ && angle > 0.16f && platformEnabled_) {
+            platformEnabled_ = false;
+            leverArmed_ = false;
+        }
+
+        // Re-arm only after the lever has settled near its selected side.
+        if (!leverArmed_ &&
+            std::abs(angle - leverTargetAngle_) < 0.12f) {
+            leverArmed_ = true;
+        }
+
+        // Snap the lever gently to one of its two stable positions.
+        leverTargetAngle_ = platformEnabled_ ? -0.42f : 0.42f;
+        const float motorSpeed = std::clamp(
+            (leverTargetAngle_ - angle) * 7.0f, -3.0f, 3.0f);
+        leverJoint_->SetMotorSpeed(motorSpeed);
+
+        // This switch controls the FIRST sliding bar: down in one state,
+        // up in the other. Box2D's positive axis points with world gravity.
+        platformJoint_->EnableMotor(true);
+        platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
     }
 }
 
@@ -452,7 +475,7 @@ void Level::render(SDL_Renderer* renderer) const {
     SDL_RenderFillRect(renderer,&mount);
     SDL_SetRenderDrawColor(renderer,190,160,100,255);
     SDL_RenderDrawRect(renderer,&mount);
-    if (leverBody_) drawPhysicsBox(renderer,leverBody_,0.18f,0.75f,
+    if (leverBody_) drawPhysicsBox(renderer,leverBody_,0.25f,0.75f,
         platformEnabled_ ? SDL_Color{235,190,92,255} : SDL_Color{170,145,100,255});
     drawFilledCircle(renderer,lx,ly,4,SDL_Color{225,190,110,255});
 }
