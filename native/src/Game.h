@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "Assets.h"
 #include "Level.h"
 #include "Player.h"
 
@@ -41,6 +42,7 @@ private:
     bool levelComplete_{false};
     int currentLevel_{1};
     HazardContactListener hazardListener_;
+    GameAssets assets_;
     std::unique_ptr<b2World> world_;
     std::unique_ptr<Level> level_;
     std::unique_ptr<Player> fireboy_;
