@@ -30,7 +30,7 @@ public:
     }
 
 private:
-    static constexpr std::size_t kMaxAnimationFrames = 15;
+    static constexpr std::size_t kMaxAnimationFrames = 24;
     std::array<SDL_Texture*, static_cast<std::size_t>(GameAsset::Count)> textures_{};
     std::array<std::array<SDL_Texture*, kMaxAnimationFrames>,
                static_cast<std::size_t>(GameAsset::Count)> animatedFrames_{};
