@@ -10,6 +10,7 @@ public:
     void render(SDL_Renderer* renderer) const;
     void collectDiamond(b2Body* diamondBody);
     void handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl);
+    void update();
 
 private:
     b2World* world_{};
@@ -18,4 +19,8 @@ private:
     b2Body* slidingPlatform_{};
     b2PrismaticJoint* platformJoint_{};
     bool platformEnabled_{false};
+    struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; float restY{}; };
+    std::vector<PusherControl> pushers_;
+    b2Body* pusherPlatform_{};
+    b2PrismaticJoint* pusherPlatformJoint_{};
 };
