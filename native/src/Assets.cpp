@@ -1,7 +1,7 @@
 #include "Assets.h"
 
 #include <SDL_image.h>
-#include <iostream>
+#include <iostream>\n#include <string>
 
 bool GameAssets::load(SDL_Renderer* renderer) {
     struct Entry { GameAsset id; const char* path; };
@@ -22,7 +22,7 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         {GameAsset::LeverBase, "../GAME/sprites/DefineSprite_896_LeverBase/1.png"},
         {GameAsset::Platform, "../GAME/sprites/DefineSprite_657_Platform1/1.png"},
         {GameAsset::MovingBox, "../GAME/sprites/DefineSprite_677_MovingBox/1.png"},
-        {GameAsset::Button, "../GAME/sprites/DefineSprite_1112_ButtonBox/1.png"}
+        {GameAsset::Button, "../GAME/sprites/DefineSprite_1112_ButtonBox/1.png"},\n        {GameAsset::WaterHazard, "../GAME/sprites/DefineSprite_574_WaterBox/1.png"},\n        {GameAsset::FireHazard, "../GAME/sprites/DefineSprite_1073_FireBox/1.png"},\n        {GameAsset::BlackHazard, "../GAME/sprites/DefineSprite_1128_BlackBox/1.png"}
     };
 
     if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) == 0) {
