@@ -209,6 +209,81 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
     jointDef.maxMotorForce = 500.0f;
     jointDef.enableMotor = false;
     platformJoint_ = static_cast<b2PrismaticJoint*>(world.CreateJoint(&jointDef));
+
+    // Adventure 1's second slide platform is driven by either of two floor pushers.
+    b2BodyDef pusherPlatformDef;
+    pusherPlatformDef.type = b2_dynamicBody;
+    pusherPlatformDef.position.Set(35.5f,12.0f);
+    pusherPlatform_ = world.CreateBody(&pusherPlatformDef);
+    b2PolygonShape pusherPlatformShape;
+    pusherPlatformShape.SetAsBox(2.0f,0.4f);
+    b2FixtureDef pusherPlatformFixture;
+    pusherPlatformFixture.shape = &pusherPlatformShape;
+    pusherPlatformFixture.density = 0.1f;
+    pusherPlatformFixture.friction = 0.3f;
+    pusherPlatform_->CreateFixture(&pusherPlatformFixture);
+
+    b2PrismaticJointDef pusherPlatformJointDef;
+    pusherPlatformJointDef.Initialize(pusherPlatform_,ground,
+        pusherPlatform_->GetWorldCenter(),b2Vec2(0.0f,1.0f));
+    pusherPlatformJointDef.lowerTranslation = -3.0f;
+    pusherPlatformJointDef.upperTranslation = 0.0f;
+    pusherPlatformJointDef.enableLimit = true;
+    pusherPlatformJointDef.motorSpeed = 2.0f;
+    pusherPlatformJointDef.maxMotorForce = 500.0f;
+    pusherPlatformJointDef.enableMotor = true;
+    pusherPlatformJoint_ = static_cast<b2PrismaticJoint*>(world.CreateJoint(&pusherPlatformJointDef));
+
+    const auto createPusher = [&world,this](float x,float y) {
+        b2BodyDef pusherDef;
+        pusherDef.type = b2_dynamicBody;
+        pusherDef.position.Set(x,y);
+        pusherDef.linearDamping = 0.5f;
+        b2Body* pusher = world.CreateBody(&pusherDef);
+
+        b2PolygonShape plateShape;
+        plateShape.SetAsBox(0.5f,0.4f,b2Vec2(0.0f,0.6f),0.0f);
+        b2FixtureDef plateFixture;
+        plateFixture.shape = &plateShape;
+        plateFixture.density = 0.001f;
+        plateFixture.friction = 0.0f;
+        plateFixture.filter.groupIndex = -8;
+        pusher->CreateFixture(&plateFixture);
+
+        b2PolygonShape leftSide;
+        b2Vec2 leftVertices[3] = {
+            b2Vec2(-1.0f,1.0f),b2Vec2(-0.5f,0.2f),b2Vec2(-0.5f,1.0f)
+        };
+        leftSide.Set(leftVertices,3);
+        b2FixtureDef sideFixture;
+        sideFixture.shape = &leftSide;
+        sideFixture.density = 0.001f;
+        sideFixture.friction = 0.0f;
+        sideFixture.filter.groupIndex = -8;
+        pusher->CreateFixture(&sideFixture);
+
+        b2PolygonShape rightSide;
+        b2Vec2 rightVertices[3] = {
+            b2Vec2(0.5f,0.2f),b2Vec2(1.0f,1.0f),b2Vec2(0.5f,1.0f)
+        };
+        rightSide.Set(rightVertices,3);
+        sideFixture.shape = &rightSide;
+        pusher->CreateFixture(&sideFixture);
+
+        b2PrismaticJointDef pusherJointDef;
+        pusherJointDef.Initialize(pusher,ground,pusher->GetWorldCenter(),b2Vec2(0.0f,1.0f));
+        pusherJointDef.lowerTranslation = -1.0f/3.0f;
+        pusherJointDef.upperTranslation = 0.1f;
+        pusherJointDef.enableLimit = true;
+        pusherJointDef.motorSpeed = 2.0f;
+        pusherJointDef.maxMotorForce = 1.0f;
+        pusherJointDef.enableMotor = true;
+        auto* pusherJoint = static_cast<b2PrismaticJoint*>(world.CreateJoint(&pusherJointDef));
+        pushers_.push_back({pusher,pusherJoint,y});
+    };
+
+    createPusher(29.5f,10.0f);
+    createPusher(10.5f,14.0f);
 }
 
 void Level::handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl) {
@@ -223,6 +298,26 @@ void Level::handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2V
     platformEnabled_ = !platformEnabled_;
     platformJoint_->EnableMotor(true);
     platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
+}
+
+void Level::update() {
+    bool pressed = false;
+    for (auto& pusher : pushers_) {
+        const float displacement = pusher.body->GetPosition().y - pusher.restY;
+        if (displacement > 0.25f) {
+            pressed = true;
+            // A pressed button yields; when released its motor returns it to rest.
+            pusher.joint->SetMotorSpeed(1.0f);
+            pusher.joint->SetMaxMotorForce(0.1f);
+        } else {
+            pusher.joint->SetMotorSpeed(2.0f);
+            pusher.joint->SetMaxMotorForce(1.0f);
+        }
+    }
+
+    // Either pressure pad activates the linked slide platform.
+    pusherPlatformJoint_->EnableMotor(true);
+    pusherPlatformJoint_->SetMotorSpeed(pressed ? -2.0f : 2.0f);
 }
 
 void Level::collectDiamond(b2Body* diamondBody) {
@@ -282,6 +377,19 @@ void Level::render(SDL_Renderer* renderer) const {
 
     if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
     if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
+    if (pusherPlatform_) drawPhysicsBox(renderer,pusherPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
+    for (const auto& pusher : pushers_) {
+        const b2Vec2 pos = pusher.body->GetPosition();
+        SDL_SetRenderDrawColor(renderer,185,155,85,255);
+        SDL_Rect plate{
+            static_cast<int>((pos.x-0.5f)*kPixelsPerUnit),
+            static_cast<int>((pos.y+0.2f)*kPixelsPerUnit),
+            20,16
+        };
+        SDL_RenderFillRect(renderer,&plate);
+        SDL_SetRenderDrawColor(renderer,65,58,48,255);
+        SDL_RenderDrawRect(renderer,&plate);
+    }
 
     // Lever base and handle, positioned from the Adventure 1 source data.
     const int lx=200, ly=380;
