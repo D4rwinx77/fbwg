@@ -153,12 +153,19 @@ void drawPhysicsBox(SDL_Renderer* renderer, const b2Body* body,
 }
 }
 
-Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kMapHeight, false) {
+Level::Level(b2World& world, int levelNumber)
+    : world_(&world), levelNumber_(levelNumber),
+      fireboyStart_(levelNumber == 2 ? b2Vec2(2.0f,25.0f) : b2Vec2(2.0f,27.0f)),
+      watergirlStart_(levelNumber == 2 ? b2Vec2(4.0f,25.0f) : b2Vec2(2.0f,23.0f)),
+      fireboyExit_(levelNumber == 2 ? b2Vec2(2.0f,3.5f) : b2Vec2(32.0f,4.5f)),
+      watergirlExit_(levelNumber == 2 ? b2Vec2(5.0f,3.5f) : b2Vec2(35.0f,4.5f)),
+      collectedDiamonds_(kMapWidth * kMapHeight, false) {
+    const auto& map = levelNumber_ == 2 ? kAdventure2Map : kAdventure1Map;
     b2BodyDef groundDef;
     b2Body* ground = world.CreateBody(&groundDef);
     for (int row=0; row<kMapHeight; ++row) {
         for (int col=0; col<kMapWidth; ++col) {
-            const int tile=kAdventure1Map[row][col];
+            const int tile=map[row][col];
             if (tile==1) addBox(ground,static_cast<float>(col),static_cast<float>(row),0.5f,0.5f);
             else if (tile>=-4 && tile<=-1) addTriangle(ground,tile,col,row);
             else if (tile==5 || tile==6 || tile==7) {
@@ -177,9 +184,48 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
         }
     }
 
-    // Adventure 1: exact starts, exits, movable crate and lever-controlled platform.
-    addExit(world,32.0f,4.5f,kFireboyExit);
-    addExit(world,35.0f,4.5f,kWatergirlExit);
+    // Exit locations and player starts come from the selected original Adventure map.
+    addExit(world,fireboyExit_.x,fireboyExit_.y,kFireboyExit);
+    addExit(world,watergirlExit_.x,watergirlExit_.y,kWatergirlExit);
+
+    if (levelNumber_ == 2) {
+        // Adventure 2: original hanging platforms and guided sliding platforms.
+        for (const b2Vec2& position : {b2Vec2(12.0f,7.0f), b2Vec2(26.0f,7.0f)}) {
+            b2BodyDef hangingDef;
+            hangingDef.position = position;
+            b2Body* hanging = world.CreateBody(&hangingDef);
+            addBox(hanging,0.0f,0.0f,2.0f,0.5f);
+        }
+
+        const auto addLift = [&world,ground](const b2Vec2& position, float halfWidth,
+                                             float halfHeight, const b2Vec2& axis,
+                                             float lowerLimit) {
+            b2BodyDef liftDef;
+            liftDef.type = b2_dynamicBody;
+            liftDef.position = position;
+            b2Body* lift = world.CreateBody(&liftDef);
+            b2PolygonShape liftShape;
+            liftShape.SetAsBox(halfWidth,halfHeight);
+            b2FixtureDef liftFixture;
+            liftFixture.shape = &liftShape;
+            liftFixture.density = 0.1f;
+            liftFixture.friction = 0.3f;
+            lift->CreateFixture(&liftFixture);
+            b2PrismaticJointDef liftJoint;
+            liftJoint.Initialize(lift,ground,lift->GetWorldCenter(),axis);
+            liftJoint.lowerTranslation = lowerLimit;
+            liftJoint.upperTranslation = 0.0f;
+            liftJoint.enableLimit = true;
+            liftJoint.maxMotorForce = 500.0f;
+            liftJoint.enableMotor = false;
+            world.CreateJoint(&liftJoint);
+        };
+        addLift(b2Vec2(19.0f,18.5f),2.0f,0.5f,b2Vec2(0.0f,-1.0f),-4.5f);
+        addLift(b2Vec2(23.5f,5.0f),0.5f,2.5f,b2Vec2(-1.0f,0.0f),-4.5f);
+        return;
+    }
+
+    // Adventure 1 mechanisms are built only for the first stage.
 
     b2BodyDef boxDef;
     boxDef.type = b2_dynamicBody;
@@ -444,8 +490,10 @@ void Level::render(SDL_Renderer* renderer) const {
         }
     }
 
-    drawExit(renderer,640,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{238,76,42,255});
-    drawExit(renderer,700,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
+    drawExit(renderer,static_cast<int>(fireboyExit_.x*kPixelsPerUnit),
+        static_cast<int>((fireboyExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{238,76,42,255});
+    drawExit(renderer,static_cast<int>(watergirlExit_.x*kPixelsPerUnit),
+        static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
 
     if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
     if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
