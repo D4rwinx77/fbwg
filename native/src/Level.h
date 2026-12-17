@@ -30,9 +30,9 @@ private:
     b2RevoluteJoint* leverJoint_{};
     bool leverArmed_{true};
     float leverTargetAngle_{0.42f};
-    struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; float restY{}; bool pressed{}; };
+    struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; b2PrismaticJoint* linkedPlatform{}; float restY{}; bool pressed{}; };
     std::vector<PusherControl> pushers_;
-    struct PlatformVisual { b2Body* body{}; float halfWidth{}; float halfHeight{}; };
+    struct PlatformVisual { b2Body* body{}; float halfWidth{}; float halfHeight{}; b2Vec2 ropeAnchor{0.0f,0.0f}; bool hanging{false}; };
     std::vector<PlatformVisual> extraPlatforms_;
     b2Body* pusherPlatform_{};
     b2PrismaticJoint* pusherPlatformJoint_{};
