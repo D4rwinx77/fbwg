@@ -12,6 +12,16 @@ void addBox(b2Body* body, float x, float y, float halfWidth, float halfHeight) {
     body->CreateFixture(&shape, 0.0f);
 }
 
+void addSensor(b2Body* body, float x, float y, float halfWidth, float halfHeight, uintptr_t hazard) {
+    b2PolygonShape shape;
+    shape.SetAsBox(halfWidth, halfHeight, b2Vec2(x, y), 0.0f);
+    b2FixtureDef fixture;
+    fixture.shape = &shape;
+    fixture.isSensor = true;
+    fixture.userData.pointer = hazard;
+    body->CreateFixture(&fixture);
+}
+
 void addTriangle(b2Body* body, int tile, int x, int y) {
     const float left = x - 0.5f, right = x + 0.5f;
     const float top = y - 0.5f, bottom = y + 0.5f;
@@ -56,7 +66,17 @@ Level::Level(b2World& world) : world_(&world) {
             const int tile=kAdventure1Map[row][col];
             if (tile==1) addBox(ground,static_cast<float>(col),static_cast<float>(row),0.5f,0.5f);
             else if (tile>=-4 && tile<=-1) addTriangle(ground,tile,col,row);
-            else if (tile==5 || tile==6) addBox(ground,static_cast<float>(col),static_cast<float>(row)+0.25f,0.5f,0.25f);
+            else if (tile==5 || tile==6 || tile==7) {
+                const uintptr_t hazard = tile==5 ? 1u : (tile==6 ? 2u : 3u);
+                addSensor(ground,static_cast<float>(col),static_cast<float>(row)-0.25f,0.5f,0.25f,hazard);
+                addBox(ground,static_cast<float>(col),static_cast<float>(row)+0.25f,0.5f,0.25f);
+            } else if (tile==51 || tile==52 || tile==61 || tile==62 || tile==71 || tile==72) {
+                const uintptr_t hazard = (tile==51 || tile==52) ? 1u : ((tile==61 || tile==62) ? 2u : 3u);
+                addSensor(ground,static_cast<float>(col),static_cast<float>(row)-0.25f,0.5f,0.25f,hazard);
+                addBox(ground,static_cast<float>(col),static_cast<float>(row)+0.25f,0.5f,0.25f);
+                const int slope = (tile==51 || tile==61 || tile==71) ? -1 : -2;
+                addTriangle(ground,slope,col,row);
+            }
         }
     }
 }
@@ -76,13 +96,25 @@ void Level::render(SDL_Renderer* renderer) const {
                 SDL_RenderDrawRect(renderer,&rect);
             } else if (tile>=-4 && tile<=-1) {
                 drawTriangle(renderer,tile,col,row);
-            } else if (tile==5 || tile==6) {
-                SDL_Rect liquid{px,py,20,10}, base{px,py+10,20,10};
-                if (tile==5) SDL_SetRenderDrawColor(renderer,35,135,220,255);
-                else SDL_SetRenderDrawColor(renderer,230,75,30,255);
-                SDL_RenderFillRect(renderer,&liquid);
+            } else if (tile==5 || tile==6 || tile==7 || tile==51 || tile==52 || tile==61 || tile==62 || tile==71 || tile==72) {
+                const bool water = tile==5 || tile==51 || tile==52;
+                const bool black = tile==7 || tile==71 || tile==72;
+                const SDL_Color liquidColor = water ? SDL_Color{35,135,220,255} : (black ? SDL_Color{25,25,32,255} : SDL_Color{230,75,30,255});
+                SDL_Rect base{px,py+10,20,10};
                 SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
                 SDL_RenderFillRect(renderer,&base);
+                if (tile==5 || tile==6 || tile==7) {
+                    SDL_Rect liquid{px,py,20,10};
+                    SDL_SetRenderDrawColor(renderer,liquidColor.r,liquidColor.g,liquidColor.b,255);
+                    SDL_RenderFillRect(renderer,&liquid);
+                } else {
+                    SDL_FPoint tri[3];
+                    if (tile==51 || tile==61 || tile==71) { tri[0]={static_cast<float>(px),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
+                    else { tri[0]={static_cast<float>(px+20),static_cast<float>(py)}; tri[1]={static_cast<float>(px),static_cast<float>(py+10)}; tri[2]={static_cast<float>(px+20),static_cast<float>(py+10)}; }
+                    SDL_Vertex v[3]{};
+                    for (int i=0;i<3;++i) { v[i].position=tri[i]; v[i].color=liquidColor; }
+                    SDL_RenderGeometry(renderer,nullptr,v,3,nullptr,0);
+                }
             } else if (tile==1001 || tile==1002 || tile==1003) {
                 SDL_Rect gem{px+6,py+6,8,8};
                 if (tile==1001) SDL_SetRenderDrawColor(renderer,50,170,250,255);
