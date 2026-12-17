@@ -215,7 +215,7 @@ Level::Level(b2World& world, int levelNumber)
 
         const auto addLift = [&world,this,ground](const b2Vec2& position, float halfWidth,
                                              float halfHeight, const b2Vec2& axis,
-                                             float lowerLimit) {
+                                             float lowerLimit) -> b2PrismaticJoint* {
             b2BodyDef liftDef;
             liftDef.type = b2_dynamicBody;
             liftDef.position = position;
@@ -236,32 +236,15 @@ Level::Level(b2World& world, int levelNumber)
             liftJoint.maxMotorForce = 500.0f;
             liftJoint.motorSpeed = 2.0f;
             liftJoint.enableMotor = true;
-            world.CreateJoint(&liftJoint);
+            return static_cast<b2PrismaticJoint*>(world.CreateJoint(&liftJoint));
         };
-        addLift(b2Vec2(19.0f,18.5f),2.0f,0.5f,b2Vec2(0.0f,-1.0f),-4.5f);
-        addLift(b2Vec2(23.5f,5.0f),0.5f,2.5f,b2Vec2(-1.0f,0.0f),-4.5f);
+        b2PrismaticJoint* verticalLift =
+            addLift(b2Vec2(19.0f,18.5f),2.0f,0.5f,b2Vec2(0.0f,-1.0f),-4.5f);
+        b2PrismaticJoint* horizontalLift =
+            addLift(b2Vec2(23.5f,5.0f),0.5f,2.5f,b2Vec2(-1.0f,0.0f),-4.5f);
 
         // Four original pressure buttons: two operate the vertical lift,
         // and two operate the horizontal lift.
-        auto* verticalLift = static_cast<b2PrismaticJoint*>(world.GetJointList());
-        auto* horizontalLift = static_cast<b2PrismaticJoint*>(world.GetJointList());
-        for (b2Joint* joint=world.GetJointList(); joint; joint=joint->GetNext()) {
-            if (joint->GetType()!=e_prismaticJoint) continue;
-            auto* slide=static_cast<b2PrismaticJoint*>(joint);
-            const b2Vec2 axis=slide->GetLocalAxisA();
-            if (std::abs(axis.y)>0.9f && !verticalLift) verticalLift=slide;
-            if (std::abs(axis.x)>0.9f && !horizontalLift) horizontalLift=slide;
-        }
-        // The first two newly-created prismatic joints are the two level lifts.
-        verticalLift = nullptr;
-        horizontalLift = nullptr;
-        for (b2Joint* joint=world.GetJointList(); joint; joint=joint->GetNext()) {
-            if (joint->GetType()!=e_prismaticJoint) continue;
-            auto* slide=static_cast<b2PrismaticJoint*>(joint);
-            const b2Vec2 anchor=slide->GetAnchorA();
-            if (!verticalLift && std::abs(anchor.x-19.0f)<0.2f) verticalLift=slide;
-            if (!horizontalLift && std::abs(anchor.x-23.5f)<0.2f) horizontalLift=slide;
-        }
 
         const auto createLevel2Pusher = [this,&world,ground](float x,float y,b2PrismaticJoint* linked) {
             b2BodyDef def;
