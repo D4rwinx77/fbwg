@@ -11,6 +11,7 @@ enum class GameAsset {
     FinishBoy, FinishGirl,
     Lever, LeverBase, Platform, MovingBox, Button,
     WaterHazard, FireHazard, BlackHazard,
+    WaterHazardTriangle, FireHazardTriangle, BlackHazardTriangle,
     Count
 };
 
@@ -21,7 +22,17 @@ public:
     SDL_Texture* get(GameAsset asset) const {
         return textures_[static_cast<std::size_t>(asset)];
     }
+    SDL_Texture* getAnimated(GameAsset asset, Uint32 frameNumber) const {
+        const std::size_t index = static_cast<std::size_t>(asset);
+        const std::size_t count = frameCounts_[index];
+        if (count == 0) return nullptr;
+        return animatedFrames_[index][frameNumber % count];
+    }
 
 private:
+    static constexpr std::size_t kMaxAnimationFrames = 15;
     std::array<SDL_Texture*, static_cast<std::size_t>(GameAsset::Count)> textures_{};
+    std::array<std::array<SDL_Texture*, kMaxAnimationFrames>,
+               static_cast<std::size_t>(GameAsset::Count)> animatedFrames_{};
+    std::array<std::size_t, static_cast<std::size_t>(GameAsset::Count)> frameCounts_{};
 };
