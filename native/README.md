@@ -11,11 +11,13 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Character-specific diamonds and collection counters
 - Character-specific exit sensors and a two-player completion condition
 - Dynamic pushable crate from the original Adventure 1 setup
-- Lever-operated vertical sliding platform (press E near the lever)
+- Physically hinged lever that players push to toggle the first vertical platform
+- Two weight-sensitive pressure plates linked to the second vertical platform
+- Procedural Forest Temple backdrop, beveled stone tiles, mechanical switch details and character silhouettes
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
 
-This is an incremental native recreation. The current player and environment visuals are still placeholders; original sprites/animation clips, the complete switch/pusher mechanics, menus, and the remaining stages are still being ported from `GAME/scripts/level.as` and the exported assets.
+This is an incremental native recreation. The switch and lever physics are now implemented with Box2D, while the current visuals are procedural approximations. Original sprites/animation clips, menus, and the remaining stages are still to be ported from `GAME/scripts/level.as` and the exported assets.
 
 ## Build (Windows, Visual Studio 2022 or Build Tools)
 
@@ -33,7 +35,8 @@ CMake downloads SDL2 and Box2D at configure time. An internet connection is requ
 
 - Fireboy: A / D to move, W to jump
 - Watergirl: Left / Right to move, Up to jump
-- E: toggle the Adventure 1 lever when standing near it
+- Push the hinged lever with either character to toggle its platform
+- Stand on either pressure plate to move the second platform
 - Escape: quit
 
 ## Source mapping
