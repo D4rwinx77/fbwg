@@ -1,6 +1,7 @@
 #include "Level.h"
 #include "LevelData.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cmath>
 
