@@ -19,7 +19,10 @@ private:
     b2Body* slidingPlatform_{};
     b2PrismaticJoint* platformJoint_{};
     bool platformEnabled_{false};
-    struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; float restY{}; };
+    b2Body* leverBody_{};
+    b2RevoluteJoint* leverJoint_{};
+    bool leverArmed_{true};
+    struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; float restY{}; bool pressed{}; };
     std::vector<PusherControl> pushers_;
     b2Body* pusherPlatform_{};
     b2PrismaticJoint* pusherPlatformJoint_{};
