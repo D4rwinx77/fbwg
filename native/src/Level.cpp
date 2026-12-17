@@ -2,6 +2,7 @@
 #include "LevelData.h"
 
 #include <cstdint>
+#include <cmath>
 
 namespace {
 constexpr float kPixelsPerUnit = 20.0f;
@@ -112,6 +113,35 @@ void drawExit(SDL_Renderer* renderer, int x, int y, SDL_Color color) {
     SDL_RenderDrawRect(renderer,&opening);
     SDL_RenderDrawLine(renderer,x,y-32,x,y+5);
 }
+
+void drawPhysicsBox(SDL_Renderer* renderer, const b2Body* body,
+                    float halfWidth, float halfHeight, SDL_Color color) {
+    const b2Vec2 center = body->GetPosition();
+    const float angle = body->GetAngle();
+    const float c = std::cos(angle), s = std::sin(angle);
+    const b2Vec2 local[4] = {
+        {-halfWidth,-halfHeight},{halfWidth,-halfHeight},
+        {halfWidth,halfHeight},{-halfWidth,halfHeight}
+    };
+    SDL_FPoint points[4];
+    for (int i=0;i<4;++i) {
+        const float x=center.x + local[i].x*c - local[i].y*s;
+        const float y=center.y + local[i].x*s + local[i].y*c;
+        points[i]={x*kPixelsPerUnit,y*kPixelsPerUnit};
+    }
+    SDL_Vertex vertices[6]{};
+    const int order[6]={0,1,2,0,2,3};
+    for(int i=0;i<6;++i) {
+        vertices[i].position=points[order[i]];
+        vertices[i].color=color;
+    }
+    SDL_RenderGeometry(renderer,nullptr,vertices,6,nullptr,0);
+    SDL_SetRenderDrawColor(renderer,35,35,38,255);
+    for(int i=0;i<4;++i) {
+        const SDL_FPoint a=points[i], b=points[(i+1)%4];
+        SDL_RenderDrawLineF(renderer,a.x,a.y,b.x,b.y);
+    }
+}
 }
 
 Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kMapHeight, false) {
@@ -138,9 +168,61 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
         }
     }
 
-    // Adventure 1 exit coordinates are read from the original level.as constructor.
+    // Adventure 1: exact starts, exits, movable crate and lever-controlled platform.
     addExit(world,32.0f,4.5f,kFireboyExit);
     addExit(world,35.0f,4.5f,kWatergirlExit);
+
+    b2BodyDef boxDef;
+    boxDef.type = b2_dynamicBody;
+    boxDef.position.Set(20.0f,8.0f);
+    boxDef.linearDamping = 2.0f;
+    boxDef.angularDamping = 2.0f;
+    movingBox_ = world.CreateBody(&boxDef);
+    b2PolygonShape boxShape;
+    boxShape.SetAsBox(0.95f,0.95f);
+    b2FixtureDef boxFixture;
+    boxFixture.shape = &boxShape;
+    boxFixture.density = 0.3f;
+    boxFixture.friction = 0.05f;
+    boxFixture.restitution = 0.0f;
+    movingBox_->CreateFixture(&boxFixture);
+
+    b2BodyDef platformDef;
+    platformDef.type = b2_dynamicBody;
+    platformDef.position.Set(2.5f,15.0f);
+    slidingPlatform_ = world.CreateBody(&platformDef);
+    b2PolygonShape platformShape;
+    platformShape.SetAsBox(2.0f,0.4f);
+    b2FixtureDef platformFixture;
+    platformFixture.shape = &platformShape;
+    platformFixture.density = 0.1f;
+    platformFixture.friction = 0.3f;
+    slidingPlatform_->CreateFixture(&platformFixture);
+
+    b2PrismaticJointDef jointDef;
+    jointDef.Initialize(slidingPlatform_,world.GetGroundBody(),
+                        slidingPlatform_->GetWorldCenter(),b2Vec2(0.0f,1.0f));
+    jointDef.lowerTranslation = -3.0f;
+    jointDef.upperTranslation = 0.0f;
+    jointDef.enableLimit = true;
+    jointDef.motorSpeed = 2.0f;
+    jointDef.maxMotorForce = 500.0f;
+    jointDef.enableMotor = false;
+    platformJoint_ = static_cast<b2PrismaticJoint*>(world.CreateJoint(&jointDef));
+}
+
+void Level::handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl) {
+    if (event.type != SDL_KEYDOWN || event.key.repeat || event.key.keysym.sym != SDLK_e) return;
+    const b2Vec2 lever(10.0f,19.0f);
+    const auto nearLever = [&lever](const b2Vec2& p) {
+        const float dx=p.x-lever.x, dy=p.y-lever.y;
+        return dx*dx+dy*dy <= 4.0f;
+    };
+    if (!nearLever(fireboy) && !nearLever(watergirl)) return;
+
+    platformEnabled_ = !platformEnabled_;
+    platformJoint_->EnableMotor(true);
+    platformJoint_->SetMotorSpeed(platformEnabled_ ? -2.0f : 2.0f);
 }
 
 void Level::collectDiamond(b2Body* diamondBody) {
@@ -197,4 +279,16 @@ void Level::render(SDL_Renderer* renderer) const {
 
     drawExit(renderer,640,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{238,76,42,255});
     drawExit(renderer,700,static_cast<int>((4.5f+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
+
+    if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
+    if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
+
+    // Lever base and handle, positioned from the Adventure 1 source data.
+    const int lx=200, ly=380;
+    SDL_SetRenderDrawColor(renderer,190,160,90,255);
+    SDL_Rect base{lx-9,ly-5,18,10};
+    SDL_RenderFillRect(renderer,&base);
+    SDL_SetRenderDrawColor(renderer,220,190,120,255);
+    SDL_RenderDrawLine(renderer,lx,ly,lx+ (platformEnabled_ ? 10 : -10),ly-18);
+    SDL_RenderDrawLine(renderer,lx-4,ly+5,lx+4,ly+5);
 }
