@@ -8,6 +8,9 @@ namespace {
 constexpr uintptr_t kWaterHazard = 1u;
 constexpr uintptr_t kFireHazard = 2u;
 constexpr uintptr_t kBlackHazard = 3u;
+constexpr uintptr_t kBlueDiamond = 11u;
+constexpr uintptr_t kRedDiamond = 12u;
+constexpr uintptr_t kSilverDiamond = 13u;
 const b2Vec2 kFireboyStart(2.0f, 27.0f);
 const b2Vec2 kWatergirlStart(2.0f, 23.0f);
 constexpr int kWindowWidth = 780;
@@ -15,6 +18,35 @@ constexpr int kWindowHeight = 580;
 constexpr float kFixedStep = 1.0f / 26.0f;
 constexpr int kVelocityIterations = 8;
 constexpr int kPositionIterations = 3;
+
+void drawDigit(SDL_Renderer* renderer, int x, int y, int digit) {
+    static constexpr unsigned char glyphs[10][5] = {
+        {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,7,1,7}, {5,5,7,1,1},
+        {7,4,7,1,7}, {7,4,7,5,7}, {7,1,1,1,1}, {7,5,7,5,7}, {7,5,7,1,7}
+    };
+    SDL_Rect pixel{0,0,2,2};
+    for (int row=0; row<5; ++row) {
+        for (int col=0; col<3; ++col) {
+            if (glyphs[digit][row] & (1u << (2-col))) {
+                pixel.x=x+col*3;
+                pixel.y=y+row*3;
+                SDL_RenderFillRect(renderer,&pixel);
+            }
+        }
+    }
+}
+
+void drawCounter(SDL_Renderer* renderer, int x, int y, SDL_Color color, int count) {
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255);
+    SDL_RenderDrawLine(renderer,x+5,y,x+10,y+5);
+    SDL_RenderDrawLine(renderer,x+10,y+5,x+5,y+10);
+    SDL_RenderDrawLine(renderer,x+5,y+10,x,y+5);
+    SDL_RenderDrawLine(renderer,x,y+5,x+5,y);
+    SDL_SetRenderDrawColor(renderer,245,245,245,255);
+    count=std::clamp(count,0,99);
+    if (count>=10) drawDigit(renderer,x+17,y+1,count/10);
+    drawDigit(renderer,x+(count>=10?26:17),y+1,count%10);
+}
 }
 
 void HazardContactListener::BeginContact(b2Contact* contact) {
@@ -24,18 +56,48 @@ void HazardContactListener::BeginContact(b2Contact* contact) {
     b2Body* playerBody = nullptr;
     const uintptr_t tagA = a->GetUserData().pointer;
     const uintptr_t tagB = b->GetUserData().pointer;
+
     if (tagA >= kWaterHazard && tagA <= kBlackHazard) { hazard = a; playerBody = b->GetBody(); }
     else if (tagB >= kWaterHazard && tagB <= kBlackHazard) { hazard = b; playerBody = a->GetBody(); }
-    if (!hazard || !playerBody) return;
-
-    auto* player = reinterpret_cast<Player*>(playerBody->GetUserData().pointer);
-    if (!player) return;
-    const uintptr_t kind = hazard->GetUserData().pointer;
-    if (kind == kBlackHazard || (kind == kWaterHazard && player->kind() == Player::Kind::Fireboy)) {
-        if (player->kind() == Player::Kind::Fireboy) fireboyDead = true;
-        else watergirlDead = true;
+    if (hazard && playerBody) {
+        auto* player = reinterpret_cast<Player*>(playerBody->GetUserData().pointer);
+        if (player) {
+            const uintptr_t kind = hazard->GetUserData().pointer;
+            if (kind == kBlackHazard ||
+                (kind == kWaterHazard && player->kind() == Player::Kind::Fireboy)) {
+                if (player->kind() == Player::Kind::Fireboy) fireboyDead = true;
+                else watergirlDead = true;
+            }
+            if (kind == kFireHazard && player->kind() == Player::Kind::Watergirl) {
+                watergirlDead = true;
+            }
+        }
     }
-    if (kind == kFireHazard && player->kind() == Player::Kind::Watergirl) watergirlDead = true;
+
+    auto collectFrom = [this](b2Fixture* diamondFixture, b2Fixture* otherFixture) {
+        const uintptr_t diamondTag = diamondFixture->GetUserData().pointer;
+        if (diamondTag < kBlueDiamond || diamondTag > kSilverDiamond) return;
+        b2Body* playerBody = otherFixture->GetBody();
+        auto* player = reinterpret_cast<Player*>(playerBody->GetUserData().pointer);
+        if (!player) return;
+
+        const bool allowed =
+            (diamondTag == kBlueDiamond && player->kind() == Player::Kind::Watergirl) ||
+            (diamondTag == kRedDiamond && player->kind() == Player::Kind::Fireboy) ||
+            diamondTag == kSilverDiamond;
+        if (!allowed) return;
+
+        b2Body* diamondBody = diamondFixture->GetBody();
+        if (std::find(collectedDiamonds.begin(),collectedDiamonds.end(),diamondBody) != collectedDiamonds.end()) return;
+        collectedDiamonds.push_back(diamondBody);
+
+        if (diamondTag == kBlueDiamond) ++blueCount;
+        else if (diamondTag == kRedDiamond) ++redCount;
+        else ++silverCount;
+    };
+
+    collectFrom(a,b);
+    collectFrom(b,a);
 }
 
 bool Game::initialize() {
@@ -87,6 +149,11 @@ void Game::run() {
         while (accumulator >= kFixedStep) {
             update(kFixedStep);
             world_->Step(kFixedStep, kVelocityIterations, kPositionIterations);
+            for (b2Body* diamond : hazardListener_.collectedDiamonds) {
+                level_->collectDiamond(diamond);
+            }
+            hazardListener_.collectedDiamonds.clear();
+
             if (hazardListener_.fireboyDead) { fireboy_->reset(kFireboyStart); hazardListener_.fireboyDead = false; }
             if (hazardListener_.watergirlDead) { watergirl_->reset(kWatergirlStart); hazardListener_.watergirlDead = false; }
             accumulator -= kFixedStep;
@@ -116,6 +183,10 @@ void Game::render() {
     level_->render(renderer_);
     fireboy_->render(renderer_);
     watergirl_->render(renderer_);
+
+    drawCounter(renderer_,12,12,SDL_Color{50,170,250,255},hazardListener_.blueCount);
+    drawCounter(renderer_,58,12,SDL_Color{245,60,60,255},hazardListener_.redCount);
+    drawCounter(renderer_,104,12,SDL_Color{225,230,240,255},hazardListener_.silverCount);
     SDL_RenderPresent(renderer_);
 }
 
