@@ -107,54 +107,71 @@ void Player::update() {
 
 void Player::render(SDL_Renderer* renderer) const {
     const b2Vec2 p = body_->GetPosition();
-    const int cx = static_cast<int>(p.x * kPixelsPerUnit);
-    const int cy = static_cast<int>(p.y * kPixelsPerUnit);
+    const b2Vec2 velocity = body_->GetLinearVelocity();
     const bool fire = kind_ == Kind::Fireboy;
     const SDL_Color main = fire ? SDL_Color{226,76,43,255} : SDL_Color{52,145,220,255};
     const SDL_Color shade = fire ? SDL_Color{115,39,31,255} : SDL_Color{25,75,135,255};
     const SDL_Color highlight = fire ? SDL_Color{255,190,76,255} : SDL_Color{125,225,255,255};
     const SDL_Color outline{30,27,29,255};
 
-    // Small hand-drawn character silhouette instead of the temporary physics circle.
+    const bool walking = grounded_ && std::abs(velocity.x) > 0.45f;
+    const float time = static_cast<float>(SDL_GetTicks()) / 1000.0f;
+    const float phase = time * (walking ? 13.0f : 3.0f);
+    const float swing = walking ? std::sin(phase) : 0.0f;
+    const int bob = walking ? static_cast<int>(std::abs(std::sin(phase * 2.0f)) * 2.0f) : 0;
+    const int cx = static_cast<int>(p.x * kPixelsPerUnit);
+    const int cy = static_cast<int>(p.y * kPixelsPerUnit) - bob;
+    const bool airborne = !grounded_;
+    const int legSpread = airborne ? 5 : static_cast<int>(std::abs(swing) * 4.0f);
+    const int legDrop = airborne ? 7 : 10;
+    const int leftLegX = cx - 3 - static_cast<int>(swing * 3.0f);
+    const int rightLegX = cx + 3 + static_cast<int>(swing * 3.0f);
+
+    // Animated legs: alternate stride while running and tuck slightly in the air.
     SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
-    SDL_Rect legsOutline{cx-7,cy+1,14,9};
-    SDL_RenderFillRect(renderer,&legsOutline);
+    SDL_RenderDrawLine(renderer,cx-3,cy+2,leftLegX-legSpread/2,cy+legDrop);
+    SDL_RenderDrawLine(renderer,cx+3,cy+2,rightLegX+legSpread/2,cy+legDrop);
     SDL_SetRenderDrawColor(renderer,shade.r,shade.g,shade.b,255);
-    SDL_RenderDrawLine(renderer,cx-4,cy+4,cx-6,cy+10);
-    SDL_RenderDrawLine(renderer,cx+4,cy+4,cx+6,cy+10);
+    SDL_RenderDrawLine(renderer,cx-3,cy+3,leftLegX-legSpread/2,cy+legDrop-1);
+    SDL_RenderDrawLine(renderer,cx+3,cy+3,rightLegX+legSpread/2,cy+legDrop-1);
 
+    // Torso and a small highlight.
     SDL_SetRenderDrawColor(renderer,main.r,main.g,main.b,255);
-    SDL_Rect torso{cx-6,cy-7,12,13};
+    SDL_Rect torso{cx-6,cy-8,12,14};
     SDL_RenderFillRect(renderer,&torso);
-    SDL_SetRenderDrawColor(renderer,highlight.r,highlight.g,highlight.b,255);
-    SDL_RenderDrawLine(renderer,cx-4,cy-5,cx+3,cy-5);
-
     SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
-    SDL_RenderDrawLine(renderer,cx-5,cy-5,cx-9,cy+1);
-    SDL_RenderDrawLine(renderer,cx+5,cy-5,cx+9,cy+1);
-    SDL_SetRenderDrawColor(renderer,main.r,main.g,main.b,255);
-    SDL_RenderDrawLine(renderer,cx-5,cy-4,cx-8,cy);
-    SDL_RenderDrawLine(renderer,cx+5,cy-4,cx+8,cy);
+    SDL_RenderDrawRect(renderer,&torso);
+    SDL_SetRenderDrawColor(renderer,highlight.r,highlight.g,highlight.b,255);
+    SDL_RenderDrawLine(renderer,cx-4,cy-6,cx+3,cy-6);
 
-    // Head and colored crest.
-    drawFilledCircle(renderer,cx,cy-11,6,outline);
-    drawFilledCircle(renderer,cx,cy-11,5,fire ? SDL_Color{255,183,130,255} : SDL_Color{225,239,255,255});
+    // Arms swing opposite to the legs while walking.
+    const int armSwing = walking ? static_cast<int>(swing * 4.0f) : (airborne ? 3 : 0);
+    SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
+    SDL_RenderDrawLine(renderer,cx-5,cy-5,cx-8-armSwing,cy+1);
+    SDL_RenderDrawLine(renderer,cx+5,cy-5,cx+8+armSwing,cy+1);
+    SDL_SetRenderDrawColor(renderer,main.r,main.g,main.b,255);
+    SDL_RenderDrawLine(renderer,cx-5,cy-4,cx-8-armSwing,cy);
+    SDL_RenderDrawLine(renderer,cx+5,cy-4,cx+8+armSwing,cy);
+
+    // Head and elemental crest.
+    drawFilledCircle(renderer,cx,cy-12,6,outline);
+    drawFilledCircle(renderer,cx,cy-12,5,
+        fire ? SDL_Color{255,183,130,255} : SDL_Color{225,239,255,255});
     SDL_SetRenderDrawColor(renderer,highlight.r,highlight.g,highlight.b,255);
     if (fire) {
-        SDL_RenderDrawLine(renderer,cx-3,cy-16,cx-1,cy-21);
-        SDL_RenderDrawLine(renderer,cx-1,cy-21,cx+2,cy-16);
-        SDL_RenderDrawLine(renderer,cx+1,cy-16,cx+4,cy-19);
+        SDL_RenderDrawLine(renderer,cx-3,cy-17,cx-1,cy-22);
+        SDL_RenderDrawLine(renderer,cx-1,cy-22,cx+2,cy-17);
+        SDL_RenderDrawLine(renderer,cx+1,cy-17,cx+4,cy-20);
     } else {
-        SDL_RenderDrawLine(renderer,cx-4,cy-16,cx,cy-20);
-        SDL_RenderDrawLine(renderer,cx,cy-20,cx+4,cy-16);
-        SDL_RenderDrawLine(renderer,cx-2,cy-17,cx+2,cy-17);
+        SDL_RenderDrawLine(renderer,cx-4,cy-17,cx,cy-21);
+        SDL_RenderDrawLine(renderer,cx,cy-21,cx+4,cy-17);
+        SDL_RenderDrawLine(renderer,cx-2,cy-18,cx+2,cy-18);
     }
 
     SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
-    SDL_RenderDrawPoint(renderer,cx-2,cy-11);
-    SDL_RenderDrawPoint(renderer,cx+2,cy-11);
+    SDL_RenderDrawPoint(renderer,cx-2,cy-12);
+    SDL_RenderDrawPoint(renderer,cx+2,cy-12);
 }
-
 void Player::reset(const b2Vec2& position) {
     body_->SetTransform(position, 0.0f);
     body_->SetLinearVelocity(b2Vec2_zero);
