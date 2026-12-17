@@ -1,6 +1,8 @@
 #include "Level.h"
 #include "LevelData.h"
 
+#include <cstdint>
+
 namespace {
 constexpr float kPixelsPerUnit = 20.0f;
 constexpr int kMapWidth = 39;
