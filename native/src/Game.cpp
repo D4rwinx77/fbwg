@@ -1,4 +1,5 @@
 #include "Game.h"
+#include <string>
 
 #include <algorithm>
 #include <cstdint>
@@ -266,9 +267,9 @@ void Game::run() {
             if (!levelComplete_ && hazardListener_.fireboyExitContacts > 0 &&
                 hazardListener_.watergirlExitContacts > 0) {
                 levelComplete_ = true;
-                SDL_SetWindowTitle(window_,currentLevel_ == 1
-                    ? "Fireboy & Watergirl — Adventure 1 Complete! Press N"
-                    : "Fireboy & Watergirl — Adventure 2 Complete!");
+                SDL_SetWindowTitle(window_,(std::string("Fireboy & Watergirl — Adventure ") +
+                    std::to_string(currentLevel_) + (currentLevel_ < kLevelCount
+                        ? " Complete! Press N" : " Complete!")).c_str());
             }
             accumulator -= kFixedStep;
         }
@@ -282,7 +283,7 @@ void Game::processEvents() {
         if (event.type == SDL_QUIT) running_ = false;
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) running_ = false;
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_n &&
-            levelComplete_ && finishSequenceFrame_ >= 34 && currentLevel_ < 2) {
+            levelComplete_ && finishSequenceFrame_ >= 34 && currentLevel_ < kLevelCount) {
             loadLevel(currentLevel_ + 1);
             continue;
         }
@@ -318,9 +319,8 @@ void Game::loadLevel(int levelNumber) {
     level_ = std::make_unique<Level>(*world_,currentLevel_);
     fireboy_ = std::make_unique<Player>(*world_,Player::Kind::Fireboy,level_->fireboyStart());
     watergirl_ = std::make_unique<Player>(*world_,Player::Kind::Watergirl,level_->watergirlStart());
-    SDL_SetWindowTitle(window_,currentLevel_ == 1
-        ? "Fireboy & Watergirl — Adventure 1"
-        : "Fireboy & Watergirl — Adventure 2");
+    SDL_SetWindowTitle(window_,(std::string("Fireboy & Watergirl — Adventure ") +
+        std::to_string(currentLevel_)).c_str());
 }
 
 void Game::update(float) {
@@ -354,7 +354,7 @@ void Game::render() {
         SDL_SetRenderDrawColor(renderer_,105,205,130,255);
         SDL_RenderDrawRect(renderer_,&banner);
         drawCompletionText(renderer_,306,15);
-        if (currentLevel_ < 2) {
+        if (currentLevel_ < kLevelCount) {
             SDL_SetRenderDrawColor(renderer_,245,250,245,255);
             SDL_RenderDrawLine(renderer_,383,43,383,51);
             SDL_RenderDrawLine(renderer_,383,43,390,51);

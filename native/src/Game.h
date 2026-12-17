@@ -24,6 +24,8 @@ public:
     void EndContact(b2Contact* contact) override;
 };
 
+inline constexpr int kLevelCount = 3;
+
 class Game {
 public:
     bool initialize();

@@ -68,7 +68,17 @@ cmake --build build -j$(nproc)
 
 ## Adventure progression
 
-Adventure 1 and the original Adventure 2 tile layout are included. After both characters reach their exits, press **N** to load Adventure 2. Level 2 uses its own start/exit coordinates, diamonds, hazards, hanging platforms, and sliding-platform collision bodies.
+Adventures 1, 2 and 3 are included. After both characters reach their exits, press **N** to load the next level. Each level has its own start/exit coordinates, diamonds, hazards and mechanisms.
 
 
 Adventure 2 now renders its own extracted tile map, includes physically suspended rope platforms, and has four pressure buttons linked in pairs to the two sliding platforms.
+
+Adventure 3 adds the original pulley (two platforms on one rope over ceiling pulleys, ratio 1:1), a crate, a lever-driven vertical bar and a button-driven vertical bar.
+
+## Adding more levels
+
+1. Generate the tile map from the original script: `python3 tools/gen_level_map.py <n> >> native/src/LevelData.h` (run from the repo root; the output is validated to be 29x39).
+2. Add the start/exit coordinates to `setupFor()` and the map to `mapFor()` in `native/src/Level.cpp`.
+3. Add a `buildAdventureN()` that calls the shared builders `addSlidePlatform`, `addButton` and `addLever` with the arguments from the matching `Create*` calls in `GAME/scripts/level.as`, then bump `kLevelCount` in `Game.h`.
+
+Note on the original `CreateSlidePlatform`: the collision box is `SetAsOrientedBox(param3, param2 * 0.8)`, i.e. half-width = `param3`, half-height = `param2 * 0.8`. For a prismatic joint created as `Initialize(body, ground, ..., axis)`, translation is measured as ground minus body, so axis (0,1) with limit -3 moves the platform *down* 3 units, and axis (0,-1) moves it *up*.
