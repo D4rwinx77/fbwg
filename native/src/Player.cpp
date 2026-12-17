@@ -116,7 +116,20 @@ void Player::render(SDL_Renderer* renderer, const GameAssets& assets) const {
         const int bob = walking ? static_cast<int>(std::abs(std::sin(time * 26.0f)) * 2.0f) : 0;
         const int cx = static_cast<int>(p.x * kPixelsPerUnit);
         const int cy = static_cast<int>(p.y * kPixelsPerUnit) - bob;
-        SDL_Rect destination{cx - 15, cy - 25, 30, 40};
+        int sourceWidth = 0;
+        int sourceHeight = 0;
+        SDL_QueryTexture(originalSprite, nullptr, nullptr, &sourceWidth, &sourceHeight);
+        const float sourceW = static_cast<float>(std::max(sourceWidth, 1));
+        const float sourceH = static_cast<float>(std::max(sourceHeight, 1));
+        const float scale = std::min(30.0f / sourceW, 40.0f / sourceH);
+        const int drawWidth = std::max(1, static_cast<int>(sourceW * scale));
+        const int drawHeight = std::max(1, static_cast<int>(sourceH * scale));
+        SDL_Rect destination{
+            cx - drawWidth / 2,
+            cy - drawHeight / 2,
+            drawWidth,
+            drawHeight
+        };
         const SDL_RendererFlip flip = velocity.x < -0.2f
             ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE;
         SDL_RenderCopyEx(renderer, originalSprite, nullptr, &destination, 0.0,
