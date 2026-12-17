@@ -45,3 +45,8 @@ CMake downloads SDL2 and Box2D at configure time. An internet connection is requ
 - `GAME/scripts/level.as`: level construction, physics tuning and per-frame movement
 - `GAME/scripts/ContactListener.as`: ground contacts, hazards, finish triggers and diamonds
 - `GAME/scripts/Game.as`: menus, stage selection and progress
+
+
+## Adventure progression
+
+Adventure 1 and the original Adventure 2 tile layout are included. After both characters reach their exits, press **N** to load Adventure 2. Level 2 uses its own start/exit coordinates, diamonds, hazards, hanging platforms, and sliding-platform collision bodies.
