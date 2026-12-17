@@ -33,11 +33,13 @@ private:
     void processEvents();
     void update(float deltaSeconds);
     void render();
+    void loadLevel(int levelNumber);
 
     SDL_Window* window_{};
     SDL_Renderer* renderer_{};
     bool running_{false};
     bool levelComplete_{false};
+    int currentLevel_{1};
     HazardContactListener hazardListener_;
     std::unique_ptr<b2World> world_;
     std::unique_ptr<Level> level_;
