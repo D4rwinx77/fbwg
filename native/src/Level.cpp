@@ -227,7 +227,7 @@ Level::Level(b2World& world, int levelNumber)
             liftFixture.density = 0.1f;
             liftFixture.friction = 0.3f;
             lift->CreateFixture(&liftFixture);
-            extraPlatforms_.push_back({lift,halfWidth,halfHeight,b2Vec2_zero,false});
+            extraPlatforms_.push_back({lift,halfWidth,halfHeight,b2Vec2(0.0f,0.0f),false});
             b2PrismaticJointDef liftJoint;
             liftJoint.Initialize(lift,ground,lift->GetWorldCenter(),axis);
             liftJoint.lowerTranslation = lowerLimit;
@@ -516,16 +516,20 @@ void Level::collectDiamond(b2Body* diamondBody) {
 
 void Level::render(SDL_Renderer* renderer) const {
     const auto& map = levelNumber_ == 2 ? kAdventure2Map : kAdventure1Map;
-    SDL_SetRenderDrawColor(renderer,20,31,29,255);
+    const bool caveLevel = levelNumber_ == 2;
+    SDL_SetRenderDrawColor(renderer,caveLevel ? 17 : 20,
+        caveLevel ? 25 : 31,caveLevel ? 37 : 29,255);
     SDL_Rect backdrop{0,0,780,580};
     SDL_RenderFillRect(renderer,&backdrop);
     for (int x=0; x<780; x+=80) {
-        SDL_SetRenderDrawColor(renderer,25,40,35,255);
+        SDL_SetRenderDrawColor(renderer,caveLevel ? 24 : 25,
+            caveLevel ? 36 : 40,caveLevel ? 52 : 35,255);
         SDL_RenderDrawLine(renderer,x,0,x+18,580);
-        SDL_SetRenderDrawColor(renderer,30,47,39,255);
+        SDL_SetRenderDrawColor(renderer,caveLevel ? 29 : 30,
+            caveLevel ? 43 : 47,caveLevel ? 61 : 39,255);
         SDL_RenderDrawLine(renderer,x+5,0,x+23,580);
     }
-    const SDL_Color stone{105,91,72,255};
+    const SDL_Color stone = caveLevel ? SDL_Color{91,101,116,255} : SDL_Color{105,91,72,255};
     for (int row=0; row<kMapHeight; ++row) {
         for (int col=0; col<kMapWidth; ++col) {
             const int tile=map[row][col];
