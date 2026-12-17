@@ -12,6 +12,8 @@ public:
     void handleEvent(const SDL_Event& event);
     void update();
     void render(SDL_Renderer* renderer, const GameAssets& assets) const;
+    void startDeath();
+    bool deathAnimationFinished() const { return dying_ && deathFrame_ >= 31; }
     void reset(const b2Vec2& position);
 
     b2Body* body() const { return body_; }
@@ -27,4 +29,6 @@ private:
     bool jumpHeld_{false};
     bool jumpQueued_{false};
     bool grounded_{false};
+    bool dying_{false};
+    int deathFrame_{0};
 };
