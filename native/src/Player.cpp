@@ -1,6 +1,7 @@
 #include "Player.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 constexpr float kPlayerRadius = 0.5f;
@@ -24,6 +25,10 @@ Player::Player(b2World& world, Kind kind, const b2Vec2& start)
     fixture.density = 0.6f;
     fixture.friction = 0.0f;
     fixture.restitution = 0.1f;
+    b2Filter playerFilter;
+    playerFilter.categoryBits = 0x0002;
+    playerFilter.maskBits = 0x0001;
+    fixture.filter = playerFilter;
     body_->CreateFixture(&fixture);
 
     b2PolygonShape feetShape;
@@ -31,6 +36,7 @@ Player::Player(b2World& world, Kind kind, const b2Vec2& start)
     b2FixtureDef feetFixture;
     feetFixture.shape = &feetShape;
     feetFixture.isSensor = true;
+    feetFixture.filter = playerFilter;
     body_->CreateFixture(&feetFixture);
 }
 
@@ -77,16 +83,17 @@ void Player::update() {
 
 void Player::render(SDL_Renderer* renderer) const {
     const b2Vec2 p = body_->GetPosition();
-    const int diameter = static_cast<int>(kPlayerRadius * 2.0f * kPixelsPerUnit);
-    SDL_Rect rect{
-        static_cast<int>(p.x * kPixelsPerUnit) - diameter / 2,
-        static_cast<int>(p.y * kPixelsPerUnit) - diameter / 2,
-        diameter,
-        diameter
-    };
+    const int cx = static_cast<int>(p.x * kPixelsPerUnit);
+    const int cy = static_cast<int>(p.y * kPixelsPerUnit);
+    const int radius = static_cast<int>(kPlayerRadius * kPixelsPerUnit);
+
     if (kind_ == Kind::Fireboy) SDL_SetRenderDrawColor(renderer, 238, 76, 42, 255);
     else SDL_SetRenderDrawColor(renderer, 50, 150, 235, 255);
-    SDL_RenderFillRect(renderer, &rect);
+
+    for (int dy = -radius; dy <= radius; ++dy) {
+        const int dx = static_cast<int>(std::sqrt(radius * radius - dy * dy));
+        SDL_RenderDrawLine(renderer, cx - dx, cy + dy, cx + dx, cy + dy);
+    }
 }
 
 void Player::reset(const b2Vec2& position) {
