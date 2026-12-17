@@ -59,7 +59,8 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         {GameAsset::BlackHazard, "GAME/sprites/DefineSprite_1128_BlackBox/1.png"},
         {GameAsset::WaterHazardTriangle, "GAME/sprites/DefineSprite_567_WaterBoxTri/1.png"},
         {GameAsset::FireHazardTriangle, "GAME/sprites/DefineSprite_1066_FireBoxTri/1.png"},
-        {GameAsset::BlackHazardTriangle, "GAME/sprites/DefineSprite_1121_BlackBoxTri/1.png"}
+        {GameAsset::BlackHazardTriangle, "GAME/sprites/DefineSprite_1121_BlackBoxTri/1.png"},
+        {GameAsset::DeathFire, "GAME/sprites/DefineSprite_1100_deadFire/1.png"}
     };
 
     struct Animation {
@@ -68,6 +69,7 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         std::size_t frameCount;
     };
     static constexpr Animation animations[] = {
+        {GameAsset::DeathFire, "GAME/sprites/DefineSprite_1100_deadFire", 49},
         {GameAsset::FinishBoy, "GAME/sprites/DefineSprite_1088_FinishBoy", 22},
         {GameAsset::FinishGirl, "GAME/sprites/DefineSprite_1081_FinishGirl", 22},
         {GameAsset::WaterHazard, "GAME/sprites/DefineSprite_574_WaterBox", 10},
