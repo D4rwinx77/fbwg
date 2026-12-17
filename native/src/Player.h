@@ -1,0 +1,28 @@
+#pragma once
+
+#include <box2d/box2d.h>
+#include <SDL.h>
+
+class Player {
+public:
+    enum class Kind { Fireboy, Watergirl };
+
+    Player(b2World& world, Kind kind, const b2Vec2& start);
+    void handleEvent(const SDL_Event& event);
+    void update();
+    void render(SDL_Renderer* renderer) const;
+    void reset(const b2Vec2& position);
+
+    b2Body* body() const { return body_; }
+    Kind kind() const { return kind_; }
+
+private:
+    b2World* world_{};
+    b2Body* body_{};
+    Kind kind_{};
+    bool left_{false};
+    bool right_{false};
+    bool jumpHeld_{false};
+    bool jumpQueued_{false};
+    bool grounded_{false};
+};
