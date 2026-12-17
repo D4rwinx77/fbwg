@@ -9,7 +9,8 @@ enum class GameAsset {
     Ground1, Ground2, Ground3, Ground4, Ground5,
     BlueDiamond, RedDiamond, SilverDiamond,
     FinishBoy, FinishGirl,
-    Lever, LeverBase, Platform, MovingBox, Button,\n    WaterHazard, FireHazard, BlackHazard,
+    Lever, LeverBase, Platform, MovingBox, Button,
+    WaterHazard, FireHazard, BlackHazard,
     Count
 };
 
