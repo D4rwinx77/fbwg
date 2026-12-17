@@ -1,33 +1,95 @@
 #include "Level.h"
+#include "LevelData.h"
 
 namespace {
 constexpr float kPixelsPerUnit = 20.0f;
+constexpr int kMapWidth = 39;
+constexpr int kMapHeight = 29;
+
+void addBox(b2Body* body, float x, float y, float halfWidth, float halfHeight) {
+    b2PolygonShape shape;
+    shape.SetAsBox(halfWidth, halfHeight, b2Vec2(x, y), 0.0f);
+    body->CreateFixture(&shape, 0.0f);
+}
+
+void addTriangle(b2Body* body, int tile, int x, int y) {
+    const float left = x - 0.5f, right = x + 0.5f;
+    const float top = y - 0.5f, bottom = y + 0.5f;
+    b2Vec2 vertices[3];
+    switch (tile) {
+        case -1: vertices[0].Set(left,bottom); vertices[1].Set(left,top); vertices[2].Set(right,bottom); break;
+        case -2: vertices[0].Set(left,bottom); vertices[1].Set(right,top); vertices[2].Set(right,bottom); break;
+        case -3: vertices[0].Set(left,top); vertices[1].Set(right,top); vertices[2].Set(right,bottom); break;
+        default: vertices[0].Set(left,top); vertices[1].Set(right,top); vertices[2].Set(left,bottom); break;
+    }
+    b2PolygonShape shape;
+    shape.Set(vertices, 3);
+    body->CreateFixture(&shape, 0.0f);
+}
+
+void drawTriangle(SDL_Renderer* renderer, int tile, int x, int y) {
+    const float left = (x - 0.5f) * kPixelsPerUnit;
+    const float right = (x + 0.5f) * kPixelsPerUnit;
+    const float top = (y - 0.5f) * kPixelsPerUnit;
+    const float bottom = (y + 0.5f) * kPixelsPerUnit;
+    SDL_FPoint p[3];
+    switch (tile) {
+        case -1: p[0]={left,bottom}; p[1]={left,top}; p[2]={right,bottom}; break;
+        case -2: p[0]={left,bottom}; p[1]={right,top}; p[2]={right,bottom}; break;
+        case -3: p[0]={left,top}; p[1]={right,top}; p[2]={right,bottom}; break;
+        default: p[0]={left,top}; p[1]={right,top}; p[2]={left,bottom}; break;
+    }
+    SDL_Vertex vertices[3]{};
+    for (int i=0;i<3;++i) {
+        vertices[i].position=p[i];
+        vertices[i].color=SDL_Color{112,96,78,255};
+    }
+    SDL_RenderGeometry(renderer,nullptr,vertices,3,nullptr,0);
+}
 }
 
 Level::Level(b2World& world) : world_(&world) {
-    // Temporary collision test room. Replaced by the exact Adventure 1 LevelArray
-    // once the ActionScript tile map has been normalized into native level data.
     b2BodyDef groundDef;
     b2Body* ground = world.CreateBody(&groundDef);
-
-    b2PolygonShape floorShape;
-    floorShape.SetAsBox(19.0f, 0.5f, b2Vec2(19.0f, 28.0f), 0.0f);
-    ground->CreateFixture(&floorShape, 0.0f);
-
-    b2PolygonShape leftWall;
-    leftWall.SetAsBox(0.5f, 14.0f, b2Vec2(0.5f, 14.0f), 0.0f);
-    ground->CreateFixture(&leftWall, 0.0f);
-
-    b2PolygonShape rightWall;
-    rightWall.SetAsBox(0.5f, 14.0f, b2Vec2(37.5f, 14.0f), 0.0f);
-    ground->CreateFixture(&rightWall, 0.0f);
-
-    visibleTiles_.push_back({0, 550, 760, 20});
-    visibleTiles_.push_back({0, 0, 20, 560});
-    visibleTiles_.push_back({740, 0, 20, 560});
+    for (int row=0; row<kMapHeight; ++row) {
+        for (int col=0; col<kMapWidth; ++col) {
+            const int tile=kAdventure1Map[row][col];
+            if (tile==1) addBox(ground,static_cast<float>(col),static_cast<float>(row),0.5f,0.5f);
+            else if (tile>=-4 && tile<=-1) addTriangle(ground,tile,col,row);
+            else if (tile==5 || tile==6) addBox(ground,static_cast<float>(col),static_cast<float>(row)+0.25f,0.5f,0.25f);
+        }
+    }
 }
 
 void Level::render(SDL_Renderer* renderer) const {
-    SDL_SetRenderDrawColor(renderer, 92, 64, 42, 255);
-    for (const SDL_Rect& tile : visibleTiles_) SDL_RenderFillRect(renderer, &tile);
+    const SDL_Color stone{112,96,78,255};
+    for (int row=0; row<kMapHeight; ++row) {
+        for (int col=0; col<kMapWidth; ++col) {
+            const int tile=kAdventure1Map[row][col];
+            const int px=static_cast<int>((col-0.5f)*kPixelsPerUnit);
+            const int py=static_cast<int>((row-0.5f)*kPixelsPerUnit);
+            SDL_Rect rect{px,py,20,20};
+            if (tile==1) {
+                SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
+                SDL_RenderFillRect(renderer,&rect);
+                SDL_SetRenderDrawColor(renderer,139,121,98,255);
+                SDL_RenderDrawRect(renderer,&rect);
+            } else if (tile>=-4 && tile<=-1) {
+                drawTriangle(renderer,tile,col,row);
+            } else if (tile==5 || tile==6) {
+                SDL_Rect liquid{px,py,20,10}, base{px,py+10,20,10};
+                if (tile==5) SDL_SetRenderDrawColor(renderer,35,135,220,255);
+                else SDL_SetRenderDrawColor(renderer,230,75,30,255);
+                SDL_RenderFillRect(renderer,&liquid);
+                SDL_SetRenderDrawColor(renderer,stone.r,stone.g,stone.b,255);
+                SDL_RenderFillRect(renderer,&base);
+            } else if (tile==1001 || tile==1002 || tile==1003) {
+                SDL_Rect gem{px+6,py+6,8,8};
+                if (tile==1001) SDL_SetRenderDrawColor(renderer,50,170,250,255);
+                else if (tile==1002) SDL_SetRenderDrawColor(renderer,245,60,60,255);
+                else SDL_SetRenderDrawColor(renderer,225,230,240,255);
+                SDL_RenderFillRect(renderer,&gem);
+            }
+        }
+    }
 }
