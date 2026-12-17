@@ -207,7 +207,7 @@ Level::Level(b2World& world, int levelNumber)
             hangingFixture.friction = 0.3f;
             hanging->CreateFixture(&hangingFixture);
             b2DistanceJointDef rope;
-            rope.Initialize(hanging,world.GetGroundBody(),hanging->GetWorldCenter(),anchor);
+            rope.Initialize(hanging,ground,hanging->GetWorldCenter(),anchor);
             rope.collideConnected = true;
             world.CreateJoint(&rope);
             extraPlatforms_.push_back({hanging,2.0f,0.5f,anchor,true});
