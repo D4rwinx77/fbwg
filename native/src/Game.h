@@ -41,6 +41,8 @@ private:
     bool running_{false};
     bool levelComplete_{false};
     int currentLevel_{1};
+    int fireDoorFrame_{0};
+    int waterDoorFrame_{0};
     HazardContactListener hazardListener_;
     GameAssets assets_;
     std::unique_ptr<b2World> world_;
