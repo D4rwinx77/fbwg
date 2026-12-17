@@ -22,6 +22,7 @@ private:
     b2Body* leverBody_{};
     b2RevoluteJoint* leverJoint_{};
     bool leverArmed_{true};
+    float leverTargetAngle_{0.42f};
     struct PusherControl { b2Body* body{}; b2PrismaticJoint* joint{}; float restY{}; bool pressed{}; };
     std::vector<PusherControl> pushers_;
     b2Body* pusherPlatform_{};
