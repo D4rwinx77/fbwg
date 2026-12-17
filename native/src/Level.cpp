@@ -2,6 +2,7 @@
 #include "LevelData.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cmath>
 #include <initializer_list>
