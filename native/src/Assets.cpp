@@ -6,6 +6,30 @@
 #include <string>
 #include <vector>
 
+namespace {
+SDL_Texture* loadTextureFromCandidates(SDL_Renderer* renderer,
+                                       const std::string& relativePath,
+                                       const std::string& executableBase) {
+    const std::vector<std::string> candidates = {
+        relativePath,
+        "../" + relativePath,
+        "../../" + relativePath,
+        executableBase + relativePath,
+        executableBase + "../" + relativePath,
+        executableBase + "../../" + relativePath
+    };
+
+    for (const std::string& candidate : candidates) {
+        SDL_Texture* texture = IMG_LoadTexture(renderer, candidate.c_str());
+        if (texture) {
+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+            return texture;
+        }
+    }
+    return nullptr;
+}
+}
+
 bool GameAssets::load(SDL_Renderer* renderer) {
     struct Entry {
         GameAsset id;
@@ -32,7 +56,24 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         {GameAsset::Button, "GAME/sprites/DefineSprite_1112_ButtonBox/1.png"},
         {GameAsset::WaterHazard, "GAME/sprites/DefineSprite_574_WaterBox/1.png"},
         {GameAsset::FireHazard, "GAME/sprites/DefineSprite_1073_FireBox/1.png"},
-        {GameAsset::BlackHazard, "GAME/sprites/DefineSprite_1128_BlackBox/1.png"}
+        {GameAsset::BlackHazard, "GAME/sprites/DefineSprite_1128_BlackBox/1.png"},
+        {GameAsset::WaterHazardTriangle, "GAME/sprites/DefineSprite_567_WaterBoxTri/1.png"},
+        {GameAsset::FireHazardTriangle, "GAME/sprites/DefineSprite_1066_FireBoxTri/1.png"},
+        {GameAsset::BlackHazardTriangle, "GAME/sprites/DefineSprite_1121_BlackBoxTri/1.png"}
+    };
+
+    struct Animation {
+        GameAsset id;
+        const char* directory;
+        std::size_t frameCount;
+    };
+    static constexpr Animation animations[] = {
+        {GameAsset::WaterHazard, "GAME/sprites/DefineSprite_574_WaterBox", 10},
+        {GameAsset::FireHazard, "GAME/sprites/DefineSprite_1073_FireBox", 15},
+        {GameAsset::BlackHazard, "GAME/sprites/DefineSprite_1128_BlackBox", 15},
+        {GameAsset::WaterHazardTriangle, "GAME/sprites/DefineSprite_567_WaterBoxTri", 15},
+        {GameAsset::FireHazardTriangle, "GAME/sprites/DefineSprite_1066_FireBoxTri", 15},
+        {GameAsset::BlackHazardTriangle, "GAME/sprites/DefineSprite_1121_BlackBoxTri", 15}
     };
 
     if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) == 0) {
@@ -40,41 +81,41 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         return false;
     }
 
-    const char* executableBase = SDL_GetBasePath();
-    const std::string base = executableBase ? executableBase : "";
-    if (executableBase) SDL_free(const_cast<char*>(executableBase));
+    char* executableBasePath = SDL_GetBasePath();
+    const std::string executableBase = executableBasePath ? executableBasePath : "";
+    SDL_free(executableBasePath);
 
     bool loadedAny = false;
     for (const Entry& entry : entries) {
-        const std::string relative(entry.path);
-        const std::vector<std::string> candidates = {
-            relative,
-            "../" + relative,
-            "../../" + relative,
-            base + relative,
-            base + "../" + relative,
-            base + "../../" + relative
-        };
-
-        SDL_Texture* texture = nullptr;
-        std::string loadedPath;
-        for (const std::string& candidate : candidates) {
-            texture = IMG_LoadTexture(renderer, candidate.c_str());
-            if (texture) {
-                loadedPath = candidate;
-                break;
-            }
-        }
-
+        const std::size_t index = static_cast<std::size_t>(entry.id);
+        SDL_Texture* texture = loadTextureFromCandidates(renderer, entry.path, executableBase);
         if (!texture) {
-            std::cerr << "Could not load " << entry.path
-                      << ": " << IMG_GetError() << '\n';
+            std::cerr << "Could not load " << entry.path << ": " << IMG_GetError() << '\n';
             continue;
         }
 
-        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
-        textures_[static_cast<std::size_t>(entry.id)] = texture;
+        textures_[index] = texture;
+        animatedFrames_[index][0] = texture;
+        frameCounts_[index] = 1;
         loadedAny = true;
+    }
+
+    for (const Animation& animation : animations) {
+        const std::size_t index = static_cast<std::size_t>(animation.id);
+        if (!animatedFrames_[index][0]) continue;
+
+        for (std::size_t frame = 2; frame <= animation.frameCount; ++frame) {
+            const std::string path = std::string(animation.directory) + "/" +
+                                     std::to_string(frame) + ".png";
+            SDL_Texture* texture = loadTextureFromCandidates(renderer, path, executableBase);
+            if (!texture) {
+                std::cerr << "Animation frame missing: " << path
+                          << ": " << IMG_GetError() << '\n';
+                break;
+            }
+            animatedFrames_[index][frame - 1] = texture;
+            frameCounts_[index] = frame;
+        }
     }
 
     if (!loadedAny) {
@@ -84,9 +125,17 @@ bool GameAssets::load(SDL_Renderer* renderer) {
 }
 
 void GameAssets::destroy() {
-    for (SDL_Texture*& texture : textures_) {
-        if (texture) SDL_DestroyTexture(texture);
-        texture = nullptr;
+    for (std::size_t i = 0; i < textures_.size(); ++i) {
+        for (SDL_Texture*& frame : animatedFrames_[i]) {
+            if (frame && (i >= textures_.size() ||
+                          frame != textures_[i])) {
+                SDL_DestroyTexture(frame);
+            }
+            frame = nullptr;
+        }
+        if (textures_[i]) SDL_DestroyTexture(textures_[i]);
+        textures_[i] = nullptr;
+        frameCounts_[i] = 0;
     }
     IMG_Quit();
 }
