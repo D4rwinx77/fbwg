@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
+#include <initializer_list>
 
 namespace {
 constexpr float kPixelsPerUnit = 20.0f;
