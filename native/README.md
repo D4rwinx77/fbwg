@@ -11,7 +11,7 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Character-specific diamonds and collection counters
 - Character-specific exit sensors and a two-player completion condition
 - Dynamic pushable crate from the original Adventure 1 setup
-- Physically hinged lever that players push to toggle the first vertical platform
+- Two-position physical lever switch: push it across centre to move the FIRST vertical bar down/up
 - Two weight-sensitive pressure plates linked to the second vertical platform
 - Procedural Forest Temple backdrop, beveled stone tiles, mechanical switch details and character silhouettes
 - Original-world scale: 20 screen pixels per physics unit
