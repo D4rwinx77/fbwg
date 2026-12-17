@@ -202,6 +202,9 @@ void Game::processEvents() {
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) running_ = false;
         if (fireboy_) fireboy_->handleEvent(event);
         if (watergirl_) watergirl_->handleEvent(event);
+        if (level_ && fireboy_ && watergirl_) {
+            level_->handleEvent(event,fireboy_->position(),watergirl_->position());
+        }
     }
 }
 
