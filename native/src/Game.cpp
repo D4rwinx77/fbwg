@@ -215,7 +215,9 @@ void Game::run() {
             if (!levelComplete_ && hazardListener_.fireboyExitContacts > 0 &&
                 hazardListener_.watergirlExitContacts > 0) {
                 levelComplete_ = true;
-                SDL_SetWindowTitle(window_,"Fireboy & Watergirl — Adventure 1 Complete!");
+                SDL_SetWindowTitle(window_,currentLevel_ == 1
+                    ? "Fireboy & Watergirl — Adventure 1 Complete! Press N"
+                    : "Fireboy & Watergirl — Adventure 2 Complete!");
             }
             accumulator -= kFixedStep;
         }
@@ -247,7 +249,14 @@ void Game::loadLevel(int levelNumber) {
     level_.reset();
     world_.reset();
 
-    hazardListener_ = HazardContactListener{};
+    hazardListener_.fireboyDead = false;
+    hazardListener_.watergirlDead = false;
+    hazardListener_.blueCount = 0;
+    hazardListener_.redCount = 0;
+    hazardListener_.silverCount = 0;
+    hazardListener_.fireboyExitContacts = 0;
+    hazardListener_.watergirlExitContacts = 0;
+    hazardListener_.collectedDiamonds.clear();
     levelComplete_ = false;
     currentLevel_ = levelNumber;
     world_ = std::make_unique<b2World>(b2Vec2(0.0f,26.0f));
