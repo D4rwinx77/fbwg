@@ -13,12 +13,12 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Dynamic pushable crate from the original Adventure 1 setup
 - Two-position physical lever switch: push it across centre to move the FIRST vertical bar down/up
 - Two weight-sensitive pressure plates linked to the second vertical platform
-- Procedural Forest Temple backdrop, beveled stone tiles and mechanical switch details
+- Original extracted Fireboy, Watergirl, stone block, hazard, diamond, exit, platform, crate, button and lever artwork loaded through SDL_image\n- Procedural Forest Temple backdrop with original stone tile variants
 - Procedural character animation: alternating run cycle, arm swing, idle stance and airborne pose
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
 
-This is an incremental native recreation. The switch and lever physics are now implemented with Box2D, while the current visuals are procedural approximations. Original sprites/animation clips, menus, and the remaining stages are still to be ported from `GAME/scripts/level.as` and the exported assets.
+This is an incremental native recreation. Original extracted PNG artwork is now used for characters, terrain, hazards, diamonds, exits and interactive mechanisms. Character movement still uses the native physics controller; sprite-frame animation and the full original menu/level flow remain future work.
 
 ## Build (Windows, Visual Studio 2022 or Build Tools)
 
@@ -30,7 +30,7 @@ cmake --build build --config Release
 .\build\Release\FireboyNative.exe
 ```
 
-CMake downloads SDL2 and Box2D at configure time. An internet connection is required for the first configure.
+CMake downloads SDL2, SDL2_image and Box2D at configure time. An internet connection is required for the first configure.
 
 ## Controls
 
