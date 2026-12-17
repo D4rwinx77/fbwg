@@ -272,7 +272,7 @@ Level::Level(b2World& world, int levelNumber)
             side.shape=&right;
             body->CreateFixture(&side);
             b2PrismaticJointDef defJoint;
-            defJoint.Initialize(body,ground,body->GetWorldCenter(),b2Vec2(0.0f,1.0f));
+            defJoint.Initialize(body,ground,body->GetWorldCenter(),b2Vec2(0.0f,-1.0f));
             defJoint.lowerTranslation=-1.0f/3.0f;
             defJoint.upperTranslation=0.1f;
             defJoint.enableLimit=true;
