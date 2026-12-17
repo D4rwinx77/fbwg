@@ -234,7 +234,7 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
     pusherPlatformJointDef.enableMotor = true;
     pusherPlatformJoint_ = static_cast<b2PrismaticJoint*>(world.CreateJoint(&pusherPlatformJointDef));
 
-    const auto createPusher = [&world,this](float x,float y) {
+    const auto createPusher = [&world,this,ground](float x,float y) {
         b2BodyDef pusherDef;
         pusherDef.type = b2_dynamicBody;
         pusherDef.position.Set(x,y);
