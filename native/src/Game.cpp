@@ -1,14 +1,15 @@
 #include "Game.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <iostream>
 
 namespace {
 constexpr uintptr_t kWaterHazard = 1u;
 constexpr uintptr_t kFireHazard = 2u;
 constexpr uintptr_t kBlackHazard = 3u;
-constexpr b2Vec2 kFireboyStart(2.0f, 27.0f);
-constexpr b2Vec2 kWatergirlStart(2.0f, 23.0f);
+const b2Vec2 kFireboyStart(2.0f, 27.0f);
+const b2Vec2 kWatergirlStart(2.0f, 23.0f);
 constexpr int kWindowWidth = 780;
 constexpr int kWindowHeight = 580;
 constexpr float kFixedStep = 1.0f / 26.0f;
