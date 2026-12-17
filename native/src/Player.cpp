@@ -72,7 +72,7 @@ void Player::handleEvent(const SDL_Event& event) {
 void Player::update() {
     if (!body_->IsEnabled() && !dying_) return;
     if (dying_) {
-        deathFrame_ = std::min(deathFrame_ + 1, 31);
+        deathFrame_ = std::min(deathFrame_ + 1, 32);
         return;
     }
 
