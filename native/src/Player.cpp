@@ -37,7 +37,7 @@ Player::Player(b2World& world, Kind kind, const b2Vec2& start)
     feetFixture.shape = &feetShape;
     feetFixture.isSensor = true;
     feetFixture.filter = playerFilter;
-    body_->CreateFixture(&feetFixture);
+    feetFixture_ = body_->CreateFixture(&feetFixture);
 }
 
 void Player::handleEvent(const SDL_Event& event) {
@@ -71,8 +71,23 @@ void Player::update() {
         body_->ApplyForceToCenter(b2Vec2(-velocity.x * 7.0f, 0.0f), true);
     }
 
-    // Ground detection is refined with the native contact listener in the next milestone.
-    grounded_ = body_->GetLinearVelocity().y == 0.0f;
+    // The feet sensor only counts contacts with solid (non-sensor) terrain.
+    grounded_ = false;
+    for (b2ContactEdge* edge = body_->GetContactList(); edge; edge = edge->next) {
+        b2Contact* contact = edge->contact;
+        if (!contact->IsTouching()) continue;
+
+        b2Fixture* fixtureA = contact->GetFixtureA();
+        b2Fixture* fixtureB = contact->GetFixtureB();
+        b2Fixture* other = nullptr;
+        if (fixtureA == feetFixture_) other = fixtureB;
+        else if (fixtureB == feetFixture_) other = fixtureA;
+
+        if (other && !other->IsSensor()) {
+            grounded_ = true;
+            break;
+        }
+    }
     if (jumpQueued_ && grounded_) {
         velocity = body_->GetLinearVelocity();
         velocity.y = -kJumpSpeed;
