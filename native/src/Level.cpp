@@ -273,7 +273,7 @@ Level::Level(b2World& world) : world_(&world), collectedDiamonds_(kMapWidth * kM
         b2PrismaticJointDef pusherJointDef;
         pusherJointDef.Initialize(pusher,ground,pusher->GetWorldCenter(),b2Vec2(0.0f,1.0f));
         pusherJointDef.lowerTranslation = -1.0f/3.0f;
-        pusherJointDef.upperTranslation = 0.1f;
+        pusherJointDef.upperTranslation = 0.35f;
         pusherJointDef.enableLimit = true;
         pusherJointDef.motorSpeed = 2.0f;
         pusherJointDef.maxMotorForce = 1.0f;
