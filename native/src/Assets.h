@@ -3,6 +3,8 @@
 #include <SDL.h>
 #include <array>
 #include <cstddef>
+#include <string>
+#include <unordered_map>
 
 enum class GameAsset {
     Fireboy, Watergirl,
@@ -37,7 +39,13 @@ public:
         return animatedFrames_[index][frameIndex];
     }
 
+    SDL_Texture* getPart(const char* path) const {
+        const auto it = parts_.find(path);
+        return it == parts_.end() ? nullptr : it->second;
+    }
+
 private:
+    std::unordered_map<std::string, SDL_Texture*> parts_;
     static constexpr std::size_t kMaxAnimationFrames = 50;
     std::array<SDL_Texture*, static_cast<std::size_t>(GameAsset::Count)> textures_{};
     std::array<std::array<SDL_Texture*, kMaxAnimationFrames>,

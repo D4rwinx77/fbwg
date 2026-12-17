@@ -32,4 +32,5 @@ private:
     bool grounded_{false};
     bool dying_{false};
     int deathFrame_{0};
+    Uint32 animTick_{0};
 };

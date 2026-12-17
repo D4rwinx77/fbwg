@@ -1,4 +1,5 @@
 #include "Assets.h"
+#include "CharacterAnimData.h"
 
 #include <SDL_image.h>
 
@@ -126,6 +127,26 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         }
     }
 
+    // Original Fireboy / Watergirl body + head animation parts (see tools/gen_character_anim.py).
+    for (const CharState* states : {fire_states, water_states}) {
+        for (int s = 0; s < 5; ++s) {
+            for (int l = 0; l < states[s].layerCount; ++l) {
+                const CharLayer& layer = states[s].layers[l];
+                for (int p = 0; p < layer.count; ++p) {
+                    const char* path = layer.parts[p].path;
+                    if (parts_.count(path)) continue;
+                    SDL_Texture* texture = loadTextureFromCandidates(renderer, path, executableBase);
+                    if (!texture) {
+                        std::cerr << "Could not load character part " << path << '\n';
+                        continue;
+                    }
+                    SDL_SetTextureScaleMode(texture, SDL_ScaleModeBest);
+                    parts_[path] = texture;
+                }
+            }
+        }
+    }
+
     if (!loadedAny) {
         std::cerr << "No game artwork was loaded. Check that the GAME folder is beside the native folder.\n";
     }
@@ -133,6 +154,8 @@ bool GameAssets::load(SDL_Renderer* renderer) {
 }
 
 void GameAssets::destroy() {
+    for (auto& entry : parts_) SDL_DestroyTexture(entry.second);
+    parts_.clear();
     for (std::size_t i = 0; i < textures_.size(); ++i) {
         for (SDL_Texture*& frame : animatedFrames_[i]) {
             if (frame && (i >= textures_.size() ||

@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "CharacterAnimData.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,6 +77,7 @@ void Player::update() {
         return;
     }
 
+    ++animTick_;
     b2Vec2 velocity = body_->GetLinearVelocity();
     const float direction = static_cast<float>(right_) - static_cast<float>(left_);
 
@@ -135,6 +137,67 @@ void Player::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     }
     const b2Vec2 velocity = body_->GetLinearVelocity();
     const bool fire = kind_ == Kind::Fireboy;
+
+    // Original animation: pick one of the five clips (mc_1..mc_5) like level.as does.
+    {
+        constexpr float kRadToDeg = 57.29578f;
+        int state = 0;          // 0 idle, 1 falling, 2 jumping up, 3 airborne sideways, 4 running
+        bool flip = false;
+        float headRotation = 0.0f;
+        const float vx = velocity.x;
+        const float vy = velocity.y;
+        if (!grounded_) {
+            if (vx < -2.0f) {
+                state = 3; flip = true;
+                headRotation = -std::atan2(vy, vx) * kRadToDeg - 180.0f;
+            } else if (vx > 2.0f) {
+                state = 3;
+                headRotation = std::atan2(vy, vx) * kRadToDeg;
+            } else if (vy < -3.0f) {
+                state = 2;
+            } else if (vy > 3.0f) {
+                state = 1;
+            } else if (right_) {
+                state = 4;
+            } else if (left_) {
+                state = 4; flip = true;
+            }
+        } else if (right_) {
+            state = 4;
+        } else if (left_) {
+            state = 4; flip = true;
+        }
+
+        const CharState& cs = (fire ? fire_states : water_states)[state];
+        const float cx = p.x * kPixelsPerUnit + cs.tx;
+        const float cy = p.y * kPixelsPerUnit + cs.ty;
+        bool drewAny = false;
+        for (int l = 0; l < cs.layerCount; ++l) {
+            const CharLayer& layer = cs.layers[l];
+            const CharPart& part = layer.parts[animTick_ % static_cast<Uint32>(layer.count)];
+            SDL_Texture* texture = assets.getPart(part.path);
+            if (!texture) continue;
+            int w = 0, h = 0;
+            SDL_QueryTexture(texture, nullptr, nullptr, &w, &h);
+            const float localLeft = layer.x - part.ox;
+            const float localTop = layer.y - part.oy;
+            SDL_FRect dst{
+                flip ? cx - (localLeft + static_cast<float>(w)) * kCharScale
+                     : cx + localLeft * kCharScale,
+                cy + localTop * kCharScale,
+                static_cast<float>(w) * kCharScale,
+                static_cast<float>(h) * kCharScale};
+            SDL_FPoint pivot{
+                (flip ? static_cast<float>(w) - part.ox : part.ox) * kCharScale,
+                part.oy * kCharScale};
+            const double angle = layer.head ? (flip ? -headRotation : headRotation) : 0.0;
+            SDL_RenderCopyExF(renderer, texture, nullptr, &dst, angle, &pivot,
+                              flip ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            drewAny = true;
+        }
+        if (drewAny) return;
+    }
+
     SDL_Texture* originalSprite = assets.get(fire ? GameAsset::Fireboy : GameAsset::Watergirl);
     if (originalSprite) {
         const bool walking = grounded_ && std::abs(velocity.x) > 0.45f;
