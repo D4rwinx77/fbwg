@@ -3,6 +3,7 @@
 #include <SDL.h>
 #include <box2d/box2d.h>
 #include <memory>
+#include <vector>
 
 #include "Level.h"
 #include "Player.h"
@@ -11,6 +12,11 @@ class HazardContactListener final : public b2ContactListener {
 public:
     bool fireboyDead{false};
     bool watergirlDead{false};
+    int blueCount{0};
+    int redCount{0};
+    int silverCount{0};
+    std::vector<b2Body*> collectedDiamonds;
+
     void BeginContact(b2Contact* contact) override;
 };
 
