@@ -13,7 +13,8 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Dynamic pushable crate from the original Adventure 1 setup
 - Two-position physical lever switch: push it across centre to move the FIRST vertical bar down/up
 - Two weight-sensitive pressure plates linked to the second vertical platform
-- Procedural Forest Temple backdrop, beveled stone tiles, mechanical switch details and character silhouettes
+- Procedural Forest Temple backdrop, beveled stone tiles and mechanical switch details
+- Procedural character animation: alternating run cycle, arm swing, idle stance and airborne pose
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
 
