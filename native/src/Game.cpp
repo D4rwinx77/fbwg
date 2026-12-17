@@ -183,6 +183,7 @@ bool Game::initialize() {
         return false;
     }
 
+    assets_.load(renderer_);
     loadLevel(1);
     running_ = true;
     return true;
@@ -277,9 +278,9 @@ void Game::update(float) {
 void Game::render() {
     SDL_SetRenderDrawColor(renderer_, 28, 30, 36, 255);
     SDL_RenderClear(renderer_);
-    level_->render(renderer_);
-    fireboy_->render(renderer_);
-    watergirl_->render(renderer_);
+    level_->render(renderer_,assets_);
+    fireboy_->render(renderer_,assets_);
+    watergirl_->render(renderer_,assets_);
 
     drawCounter(renderer_,12,12,SDL_Color{50,170,250,255},hazardListener_.blueCount);
     drawCounter(renderer_,58,12,SDL_Color{245,60,60,255},hazardListener_.redCount);
@@ -306,6 +307,7 @@ void Game::shutdown() {
     watergirl_.reset();
     level_.reset();
     world_.reset();
+    assets_.destroy();
     if (renderer_) SDL_DestroyRenderer(renderer_);
     if (window_) SDL_DestroyWindow(window_);
     renderer_ = nullptr;
