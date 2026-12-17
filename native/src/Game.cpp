@@ -176,6 +176,7 @@ void Game::run() {
         while (accumulator >= kFixedStep) {
             update(kFixedStep);
             world_->Step(kFixedStep, kVelocityIterations, kPositionIterations);
+            level_->update();
             for (b2Body* diamond : hazardListener_.collectedDiamonds) {
                 level_->collectDiamond(diamond);
             }
