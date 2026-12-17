@@ -14,7 +14,8 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Two-position physical lever switch: push it across centre to move the FIRST vertical bar down/up
 - Two weight-sensitive pressure plates linked to the second vertical platform
 - Original extracted Fireboy, Watergirl, stone block, hazard, diamond, exit, platform, crate, button and lever artwork loaded through SDL_image\n- Procedural Forest Temple backdrop with original stone tile variants
-- Procedural character animation: alternating run cycle, arm swing, idle stance and airborne pose
+- Animated original water, fire and black hazard sprites, including diagonal hazard tiles (10–15 extracted frames each)
+- Character sprite rendering preserves the original artwork aspect ratio
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
 
