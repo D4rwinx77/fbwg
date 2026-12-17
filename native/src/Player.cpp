@@ -69,6 +69,11 @@ void Player::handleEvent(const SDL_Event& event) {
 }
 
 void Player::update() {
+    if (dying_) {
+        deathFrame_ = std::min(deathFrame_ + 1, 31);
+        return;
+    }
+
     b2Vec2 velocity = body_->GetLinearVelocity();
     const float direction = static_cast<float>(right_) - static_cast<float>(left_);
 
@@ -107,6 +112,25 @@ void Player::update() {
 
 void Player::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     const b2Vec2 p = body_->GetPosition();
+    if (dying_) {
+        SDL_Texture* deathSprite = assets.getAnimated(
+            GameAsset::DeathFire, static_cast<Uint32>(deathFrame_));
+        if (deathSprite) {
+            int sourceWidth = 0;
+            int sourceHeight = 0;
+            SDL_QueryTexture(deathSprite, nullptr, nullptr, &sourceWidth, &sourceHeight);
+            const float scale = std::min(
+                42.0f / static_cast<float>(std::max(sourceWidth, 1)),
+                42.0f / static_cast<float>(std::max(sourceHeight, 1)));
+            const int width = std::max(1, static_cast<int>(sourceWidth * scale));
+            const int height = std::max(1, static_cast<int>(sourceHeight * scale));
+            const int cx = static_cast<int>(p.x * kPixelsPerUnit);
+            const int cy = static_cast<int>(p.y * kPixelsPerUnit);
+            SDL_Rect destination{cx - width / 2, cy - height / 2, width, height};
+            SDL_RenderCopy(renderer, deathSprite, nullptr, &destination);
+        }
+        return;
+    }
     const b2Vec2 velocity = body_->GetLinearVelocity();
     const bool fire = kind_ == Kind::Fireboy;
     SDL_Texture* originalSprite = assets.get(fire ? GameAsset::Fireboy : GameAsset::Watergirl);
@@ -199,7 +223,18 @@ void Player::render(SDL_Renderer* renderer, const GameAssets& assets) const {
     SDL_RenderDrawPoint(renderer,cx-2,cy-12);
     SDL_RenderDrawPoint(renderer,cx+2,cy-12);
 }
+void Player::startDeath() {
+    if (dying_) return;
+    dying_ = true;
+    deathFrame_ = 0;
+    body_->SetLinearVelocity(b2Vec2_zero);
+    body_->SetEnabled(false);
+}
+
 void Player::reset(const b2Vec2& position) {
+    body_->SetEnabled(true);
+    dying_ = false;
+    deathFrame_ = 0;
     body_->SetTransform(position, 0.0f);
     body_->SetLinearVelocity(b2Vec2_zero);
     body_->SetAwake(true);
