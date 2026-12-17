@@ -25,14 +25,25 @@ FetchContent_Declare(box2d
 )
 FetchContent_MakeAvailable(box2d)
 
+set(SDL2IMAGE_VENDORED ON CACHE BOOL "" FORCE)
+set(SDL2IMAGE_SAMPLES OFF CACHE BOOL "" FORCE)
+set(SDL2IMAGE_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(SDL2_image
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL_image.git
+    GIT_TAG release-2.8.8
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(SDL2_image)
+
 add_executable(FireboyNative
     src/main.cpp
     src/Game.cpp
     src/Level.cpp
     src/Player.cpp
+    src/Assets.cpp
 )
 target_include_directories(FireboyNative PRIVATE src)
-target_link_libraries(FireboyNative PRIVATE SDL2::SDL2-static SDL2::SDL2main box2d)
+target_link_libraries(FireboyNative PRIVATE SDL2::SDL2-static SDL2::SDL2main SDL2_image::SDL2_image-static box2d)
 if(WIN32)
     target_link_libraries(FireboyNative PRIVATE winmm imm32 version)
 endif()
