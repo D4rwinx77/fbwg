@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace {
 constexpr float kPlayerRadius = 0.5f;
@@ -72,7 +73,6 @@ void Player::update() {
         body_->ApplyForceToCenter(b2Vec2(-velocity.x * 7.0f, 0.0f), true);
     }
 
-    // The feet sensor only counts contacts with solid (non-sensor) terrain.
     grounded_ = false;
     for (b2ContactEdge* edge = body_->GetContactList(); edge; edge = edge->next) {
         b2Contact* contact = edge->contact;
