@@ -13,7 +13,7 @@ public:
     void update();
     void render(SDL_Renderer* renderer, const GameAssets& assets) const;
     void startDeath();
-    bool deathAnimationFinished() const { return dying_ && deathFrame_ >= 31; }
+    bool deathAnimationFinished() const { return dying_ && deathFrame_ >= 32; }
     void reset(const b2Vec2& position);
 
     b2Body* body() const { return body_; }
