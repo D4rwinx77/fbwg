@@ -5,6 +5,14 @@
 #include <cstdint>
 
 namespace {
+void drawFilledCircle(SDL_Renderer* renderer, int cx, int cy, int radius, SDL_Color color) {
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);
+    for (int dy=-radius; dy<=radius; ++dy) {
+        const int dx=static_cast<int>(std::sqrt(radius*radius-dy*dy));
+        SDL_RenderDrawLine(renderer,cx-dx,cy+dy,cx+dx,cy+dy);
+    }
+}
+
 constexpr float kPlayerRadius = 0.5f;
 constexpr float kMaxSpeed = 7.0f;
 constexpr float kJumpSpeed = 13.5f;
@@ -101,15 +109,50 @@ void Player::render(SDL_Renderer* renderer) const {
     const b2Vec2 p = body_->GetPosition();
     const int cx = static_cast<int>(p.x * kPixelsPerUnit);
     const int cy = static_cast<int>(p.y * kPixelsPerUnit);
-    const int radius = static_cast<int>(kPlayerRadius * kPixelsPerUnit);
+    const bool fire = kind_ == Kind::Fireboy;
+    const SDL_Color main = fire ? SDL_Color{226,76,43,255} : SDL_Color{52,145,220,255};
+    const SDL_Color shade = fire ? SDL_Color{115,39,31,255} : SDL_Color{25,75,135,255};
+    const SDL_Color highlight = fire ? SDL_Color{255,190,76,255} : SDL_Color{125,225,255,255};
+    const SDL_Color outline{30,27,29,255};
 
-    if (kind_ == Kind::Fireboy) SDL_SetRenderDrawColor(renderer, 238, 76, 42, 255);
-    else SDL_SetRenderDrawColor(renderer, 50, 150, 235, 255);
+    // Small hand-drawn character silhouette instead of the temporary physics circle.
+    SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
+    SDL_Rect legsOutline{cx-7,cy+1,14,9};
+    SDL_RenderFillRect(renderer,&legsOutline);
+    SDL_SetRenderDrawColor(renderer,shade.r,shade.g,shade.b,255);
+    SDL_RenderDrawLine(renderer,cx-4,cy+4,cx-6,cy+10);
+    SDL_RenderDrawLine(renderer,cx+4,cy+4,cx+6,cy+10);
 
-    for (int dy = -radius; dy <= radius; ++dy) {
-        const int dx = static_cast<int>(std::sqrt(radius * radius - dy * dy));
-        SDL_RenderDrawLine(renderer, cx - dx, cy + dy, cx + dx, cy + dy);
+    SDL_SetRenderDrawColor(renderer,main.r,main.g,main.b,255);
+    SDL_Rect torso{cx-6,cy-7,12,13};
+    SDL_RenderFillRect(renderer,&torso);
+    SDL_SetRenderDrawColor(renderer,highlight.r,highlight.g,highlight.b,255);
+    SDL_RenderDrawLine(renderer,cx-4,cy-5,cx+3,cy-5);
+
+    SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
+    SDL_RenderDrawLine(renderer,cx-5,cy-5,cx-9,cy+1);
+    SDL_RenderDrawLine(renderer,cx+5,cy-5,cx+9,cy+1);
+    SDL_SetRenderDrawColor(renderer,main.r,main.g,main.b,255);
+    SDL_RenderDrawLine(renderer,cx-5,cy-4,cx-8,cy);
+    SDL_RenderDrawLine(renderer,cx+5,cy-4,cx+8,cy);
+
+    // Head and colored crest.
+    drawFilledCircle(renderer,cx,cy-11,6,outline);
+    drawFilledCircle(renderer,cx,cy-11,5,fire ? SDL_Color{255,183,130,255} : SDL_Color{225,239,255,255});
+    SDL_SetRenderDrawColor(renderer,highlight.r,highlight.g,highlight.b,255);
+    if (fire) {
+        SDL_RenderDrawLine(renderer,cx-3,cy-16,cx-1,cy-21);
+        SDL_RenderDrawLine(renderer,cx-1,cy-21,cx+2,cy-16);
+        SDL_RenderDrawLine(renderer,cx+1,cy-16,cx+4,cy-19);
+    } else {
+        SDL_RenderDrawLine(renderer,cx-4,cy-16,cx,cy-20);
+        SDL_RenderDrawLine(renderer,cx,cy-20,cx+4,cy-16);
+        SDL_RenderDrawLine(renderer,cx-2,cy-17,cx+2,cy-17);
     }
+
+    SDL_SetRenderDrawColor(renderer,outline.r,outline.g,outline.b,255);
+    SDL_RenderDrawPoint(renderer,cx-2,cy-11);
+    SDL_RenderDrawPoint(renderer,cx+2,cy-11);
 }
 
 void Player::reset(const b2Vec2& position) {
