@@ -1,6 +1,6 @@
 # Fireboy & Watergirl — Native C++ port
 
-This is a native Windows game port. It does **not** embed Flash, a browser, or an emulator.
+This is a native C++ game port for Windows and Linux. It does **not** embed Flash, a browser, or an emulator.
 
 ## Current milestone
 
@@ -15,6 +15,7 @@ This is a native Windows game port. It does **not** embed Flash, a browser, or a
 - Two weight-sensitive pressure plates linked to the second vertical platform
 - Original extracted Fireboy, Watergirl, stone block, hazard, diamond, exit, platform, crate, button and lever artwork loaded through SDL_image\n- Procedural Forest Temple backdrop with original stone tile variants
 - Animated original water, fire and black hazard sprites, including diagonal hazard tiles (10–15 extracted frames each)
+- Animated Fireboy and Watergirl finish-door sprites (22 extracted frames each)
 - Character sprite rendering preserves the original artwork aspect ratio
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
@@ -32,6 +33,20 @@ cmake --build build --config Release
 ```
 
 CMake downloads SDL2, SDL2_image and Box2D at configure time. An internet connection is required for the first configure.
+
+## Build (Linux)
+
+Install the build tools and clone the project:
+
+```bash
+sudo apt update
+sudo apt install git cmake build-essential
+git clone -b native-cpp-port https://github.com/D4rwinx77/fbwg.git
+cd fbwg/native
+cmake -S . -B build
+cmake --build build -j$(nproc)
+./build/FireboyNative
+```
 
 ## Controls
 
