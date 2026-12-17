@@ -16,11 +16,13 @@ This is a native C++ game port for Windows and Linux. It does **not** embed Flas
 - Original extracted Fireboy, Watergirl, stone block, hazard, diamond, exit, platform, crate, button and lever artwork loaded through SDL_image\n- Procedural Forest Temple backdrop with original stone tile variants
 - Animated original water, fire and black hazard sprites, including diagonal hazard tiles (10–15 extracted frames each)
 - Animated Fireboy and Watergirl finish-door sprites (22 extracted frames each)
+- Original 49-frame death effect, played for either character before respawning
+- Original Fireboy and Watergirl stair-exit animations after both doors finish opening
 - Character sprite rendering preserves the original artwork aspect ratio
 - Original-world scale: 20 screen pixels per physics unit
 - Original gravity: (0, 26), fixed simulation step: 1/26 s
 
-This is an incremental native recreation. Original extracted PNG artwork is now used for characters, terrain, hazards, diamonds, exits and interactive mechanisms. Character movement still uses the native physics controller; sprite-frame animation and the full original menu/level flow remain future work.
+This is an incremental native recreation. Original extracted PNG artwork is now used for characters, terrain, hazards, diamonds, exits and interactive mechanisms. Character movement still uses the native physics controller; the full original menu/level flow remains future work.
 
 ## Build (Windows, Visual Studio 2022 or Build Tools)
 
