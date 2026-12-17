@@ -4,11 +4,37 @@
 #include <iostream>
 
 namespace {
+constexpr uintptr_t kWaterHazard = 1u;
+constexpr uintptr_t kFireHazard = 2u;
+constexpr uintptr_t kBlackHazard = 3u;
+constexpr b2Vec2 kFireboyStart(2.0f, 27.0f);
+constexpr b2Vec2 kWatergirlStart(2.0f, 23.0f);
 constexpr int kWindowWidth = 780;
 constexpr int kWindowHeight = 580;
 constexpr float kFixedStep = 1.0f / 26.0f;
 constexpr int kVelocityIterations = 8;
 constexpr int kPositionIterations = 3;
+}
+
+void HazardContactListener::BeginContact(b2Contact* contact) {
+    b2Fixture* a = contact->GetFixtureA();
+    b2Fixture* b = contact->GetFixtureB();
+    b2Fixture* hazard = nullptr;
+    b2Body* playerBody = nullptr;
+    const uintptr_t tagA = a->GetUserData().pointer;
+    const uintptr_t tagB = b->GetUserData().pointer;
+    if (tagA >= kWaterHazard && tagA <= kBlackHazard) { hazard = a; playerBody = b->GetBody(); }
+    else if (tagB >= kWaterHazard && tagB <= kBlackHazard) { hazard = b; playerBody = a->GetBody(); }
+    if (!hazard || !playerBody) return;
+
+    auto* player = reinterpret_cast<Player*>(playerBody->GetUserData().pointer);
+    if (!player) return;
+    const uintptr_t kind = hazard->GetUserData().pointer;
+    if (kind == kBlackHazard || (kind == kWaterHazard && player->kind() == Player::Kind::Fireboy)) {
+        if (player->kind() == Player::Kind::Fireboy) fireboyDead = true;
+        else watergirlDead = true;
+    }
+    if (kind == kFireHazard && player->kind() == Player::Kind::Watergirl) watergirlDead = true;
 }
 
 bool Game::initialize() {
@@ -37,9 +63,10 @@ bool Game::initialize() {
     }
 
     world_ = std::make_unique<b2World>(b2Vec2(0.0f, 26.0f));
+    world_->SetContactListener(&hazardListener_);
     level_ = std::make_unique<Level>(*world_);
-    fireboy_ = std::make_unique<Player>(*world_, Player::Kind::Fireboy, b2Vec2(2.0f, 27.0f));
-    watergirl_ = std::make_unique<Player>(*world_, Player::Kind::Watergirl, b2Vec2(2.0f, 23.0f));
+    fireboy_ = std::make_unique<Player>(*world_, Player::Kind::Fireboy, kFireboyStart);
+    watergirl_ = std::make_unique<Player>(*world_, Player::Kind::Watergirl, kWatergirlStart);
     running_ = true;
     return true;
 }
@@ -59,6 +86,8 @@ void Game::run() {
         while (accumulator >= kFixedStep) {
             update(kFixedStep);
             world_->Step(kFixedStep, kVelocityIterations, kPositionIterations);
+            if (hazardListener_.fireboyDead) { fireboy_->reset(kFireboyStart); hazardListener_.fireboyDead = false; }
+            if (hazardListener_.watergirlDead) { watergirl_->reset(kWatergirlStart); hazardListener_.watergirlDead = false; }
             accumulator -= kFixedStep;
         }
         render();
