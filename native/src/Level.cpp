@@ -195,6 +195,7 @@ Level::Level(b2World& world, int levelNumber)
             hangingDef.position = position;
             b2Body* hanging = world.CreateBody(&hangingDef);
             addBox(hanging,0.0f,0.0f,2.0f,0.5f);
+            extraPlatforms_.push_back({hanging,2.0f,0.5f});
         }
 
         const auto addLift = [&world,ground](const b2Vec2& position, float halfWidth,
@@ -211,6 +212,7 @@ Level::Level(b2World& world, int levelNumber)
             liftFixture.density = 0.1f;
             liftFixture.friction = 0.3f;
             lift->CreateFixture(&liftFixture);
+            extraPlatforms_.push_back({lift,halfWidth,halfHeight});
             b2PrismaticJointDef liftJoint;
             liftJoint.Initialize(lift,ground,lift->GetWorldCenter(),axis);
             liftJoint.lowerTranslation = lowerLimit;
@@ -389,8 +391,10 @@ void Level::update() {
     }
 
     // Both original floor buttons are linked to the same lift (OR logic).
-    pusherPlatformJoint_->EnableMotor(true);
-    pusherPlatformJoint_->SetMotorSpeed(anyPusherPressed ? -2.0f : 2.0f);
+    if (pusherPlatformJoint_) {
+        pusherPlatformJoint_->EnableMotor(true);
+        pusherPlatformJoint_->SetMotorSpeed(anyPusherPressed ? -2.0f : 2.0f);
+    }
 
     if (leverJoint_) {
         const float angle = leverJoint_->GetJointAngle();
@@ -434,6 +438,7 @@ void Level::collectDiamond(b2Body* diamondBody) {
 }
 
 void Level::render(SDL_Renderer* renderer) const {
+    const auto& map = levelNumber_ == 2 ? kAdventure2Map : kAdventure1Map;
     SDL_SetRenderDrawColor(renderer,20,31,29,255);
     SDL_Rect backdrop{0,0,780,580};
     SDL_RenderFillRect(renderer,&backdrop);
@@ -495,6 +500,8 @@ void Level::render(SDL_Renderer* renderer) const {
     drawExit(renderer,static_cast<int>(watergirlExit_.x*kPixelsPerUnit),
         static_cast<int>((watergirlExit_.y+1.26f)*kPixelsPerUnit),SDL_Color{50,150,235,255});
 
+    for (const auto& platform : extraPlatforms_)
+        drawPhysicsBox(renderer,platform.body,platform.halfWidth,platform.halfHeight,SDL_Color{150,158,169,255});
     if (movingBox_) drawPhysicsBox(renderer,movingBox_,0.95f,0.95f,SDL_Color{153,112,67,255});
     if (slidingPlatform_) drawPhysicsBox(renderer,slidingPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
     if (pusherPlatform_) drawPhysicsBox(renderer,pusherPlatform_,2.0f,0.4f,SDL_Color{150,158,169,255});
