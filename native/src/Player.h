@@ -13,6 +13,7 @@ public:
     void update();
     void render(SDL_Renderer* renderer, const GameAssets& assets) const;
     void startDeath();
+    void freeze() { body_->SetLinearVelocity(b2Vec2_zero); body_->SetEnabled(false); }
     bool deathAnimationFinished() const { return dying_ && deathFrame_ >= 32; }
     void reset(const b2Vec2& position);
 
