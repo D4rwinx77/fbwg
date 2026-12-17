@@ -4,8 +4,8 @@
 #include <iostream>
 
 namespace {
-constexpr int kWindowWidth = 760;
-constexpr int kWindowHeight = 560;
+constexpr int kWindowWidth = 780;
+constexpr int kWindowHeight = 580;
 constexpr float kFixedStep = 1.0f / 26.0f;
 constexpr int kVelocityIterations = 8;
 constexpr int kPositionIterations = 3;
@@ -38,8 +38,8 @@ bool Game::initialize() {
 
     world_ = std::make_unique<b2World>(b2Vec2(0.0f, 26.0f));
     level_ = std::make_unique<Level>(*world_);
-    fireboy_ = std::make_unique<Player>(*world_, Player::Kind::Fireboy, b2Vec2(3.0f, 24.0f));
-    watergirl_ = std::make_unique<Player>(*world_, Player::Kind::Watergirl, b2Vec2(5.0f, 24.0f));
+    fireboy_ = std::make_unique<Player>(*world_, Player::Kind::Fireboy, b2Vec2(2.0f, 27.0f));
+    watergirl_ = std::make_unique<Player>(*world_, Player::Kind::Watergirl, b2Vec2(2.0f, 23.0f));
     running_ = true;
     return true;
 }
