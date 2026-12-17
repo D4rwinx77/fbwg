@@ -217,8 +217,20 @@ void Game::run() {
             }
             hazardListener_.collectedDiamonds.clear();
 
-            if (hazardListener_.fireboyDead) { fireboy_->reset(level_->fireboyStart()); hazardListener_.fireboyDead = false; }
-            if (hazardListener_.watergirlDead) { watergirl_->reset(level_->watergirlStart()); hazardListener_.watergirlDead = false; }
+            if (hazardListener_.fireboyDead) {
+                fireboy_->startDeath();
+                hazardListener_.fireboyDead = false;
+            }
+            if (hazardListener_.watergirlDead) {
+                watergirl_->startDeath();
+                hazardListener_.watergirlDead = false;
+            }
+            if (fireboy_->deathAnimationFinished()) {
+                fireboy_->reset(level_->fireboyStart());
+            }
+            if (watergirl_->deathAnimationFinished()) {
+                watergirl_->reset(level_->watergirlStart());
+            }
 
             if (!levelComplete_ && hazardListener_.fireboyExitContacts > 0 &&
                 hazardListener_.watergirlExitContacts > 0) {
