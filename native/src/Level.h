@@ -8,8 +8,9 @@ class Level {
 public:
     explicit Level(b2World& world);
     void render(SDL_Renderer* renderer) const;
+    void collectDiamond(b2Body* diamondBody);
 
 private:
     b2World* world_{};
-    std::vector<SDL_Rect> visibleTiles_;
+    std::vector<bool> collectedDiamonds_;
 };
