@@ -68,6 +68,8 @@ bool GameAssets::load(SDL_Renderer* renderer) {
         std::size_t frameCount;
     };
     static constexpr Animation animations[] = {
+        {GameAsset::FinishBoy, "GAME/sprites/DefineSprite_1088_FinishBoy", 22},
+        {GameAsset::FinishGirl, "GAME/sprites/DefineSprite_1081_FinishGirl", 22},
         {GameAsset::WaterHazard, "GAME/sprites/DefineSprite_574_WaterBox", 10},
         {GameAsset::FireHazard, "GAME/sprites/DefineSprite_1073_FireBox", 15},
         {GameAsset::BlackHazard, "GAME/sprites/DefineSprite_1128_BlackBox", 15},
