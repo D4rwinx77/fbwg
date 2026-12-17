@@ -10,7 +10,8 @@ public:
     explicit Level(b2World& world, int levelNumber = 1);
     const b2Vec2& fireboyStart() const { return fireboyStart_; }
     const b2Vec2& watergirlStart() const { return watergirlStart_; }
-    void render(SDL_Renderer* renderer, const GameAssets& assets) const;
+    void render(SDL_Renderer* renderer, const GameAssets& assets,
+                int fireDoorFrame, int waterDoorFrame) const;
     void collectDiamond(b2Body* diamondBody);
     void handleEvent(const SDL_Event& event, const b2Vec2& fireboy, const b2Vec2& watergirl);
     void update();
