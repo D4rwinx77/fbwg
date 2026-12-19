@@ -11,8 +11,9 @@ Status: investigation notes; no gameplay code changed by this report.
 - The camera should show the **whole level at once**, with all characters visible together. It should not independently follow each character.
 - Current work is focused on understanding and extending character creation, visuals, animation, controls, and physics.
 - The temporary Greenboy test character has been removed; future characters will be built as proper visual/behavior definitions, not tinted copies.
+- The two planned additional characters are named **Soad Girl** and **Ooze Boy**. These are the approved display names; suggested stable code ids are `soadgirl` and `oozeboy` (not yet implemented).
+- The user is designing the artwork for both new characters as separated transparent pieces.
 - No third exit, new win condition, or new level-completion rules are part of the current milestone.
-- The user will design a new character's appearance when the project reaches the art/design stage.
 
 ## Confirmed asset-loading pipeline
 
@@ -90,9 +91,99 @@ Examples of frame dimensions from the atlas (width x height):
 
 ### Implication for new character artwork
 
-The new characters can follow the same separated-piece approach. A practical source-art layout is transparent PNGs for at least the animated head and legs, plus any character-specific ice/elemental piece and a stairs pose/sequence if that character needs it. The original game's final runtime format is not one PNG per animation frame: it packs named transparent frame images into `CharAssets.png` and indexes them in `CharAssets.json`. We can either maintain separate source PNG files during art production and pack them into an atlas later, or load individual PNGs directly; using the existing atlas pipeline is closer to the original game and keeps the character class consistent.
+The new characters should follow the same separated-piece approach. Keep each animation frame as an individual transparent PNG during art production, then pack them into the existing runtime atlas (`CharAssets.png` + `CharAssets.json`). The atlas packer decides the final rectangle coordinates; artists should not manually arrange frames into a single 2048 x 2048 canvas unless we explicitly choose a hand-packed workflow. See the source-art checklist below for frame families and naming.
 
-The user plans to create the new character appearance at the art stage. No new artwork has been requested or generated yet.
+The user is designing the artwork for **Soad Girl** and **Ooze Boy**. No artwork files have been integrated into the repository yet.
+
+
+## New character artwork handoff: Soad Girl and Ooze Boy
+
+Use these display names exactly:
+- **Soad Girl** — suggested code id: `soadgirl`.
+- **Ooze Boy** — suggested code id: `oozeboy`.
+
+The ids are proposals for future implementation, not yet present in game code.
+
+### Recommended source-art file structure
+
+Keep every animation frame as its own transparent PNG. Use one folder per character:
+
+```text
+character_art/
+├── soadgirl/
+│   ├── head/
+│   │   ├── idle/
+│   │   ├── falling/
+│   │   ├── jumping/
+│   │   └── rising/
+│   ├── legs/
+│   │   ├── idle/
+│   │   └── running/
+│   ├── ice_legs/          # optional, if this character needs it
+│   └── stairs/            # climbing sequence
+└── oozeboy/
+    ├── head/
+    │   ├── idle/
+    │   ├── falling/
+    │   ├── jumping/
+    │   └── rising/
+    ├── legs/
+    │   ├── idle/
+    │   └── running/
+    ├── ice_legs/          # optional, if this character needs it
+    └── stairs/            # climbing sequence
+```
+
+### Frame naming convention
+
+Use four-digit, zero-padded frame numbers, matching the existing atlas naming style:
+
+```text
+soadgirl_head_idle0000.png
+soadgirl_head_idle0001.png
+soadgirl_head_falling0000.png
+soadgirl_head_jumping0000.png
+soadgirl_head_rising0000.png
+soadgirl_legs_idle0000.png
+soadgirl_legs_running0000.png
+soadgirl_ice_legs0000.png
+soadgirl_stairs0000.png
+
+oozeboy_head_idle0000.png
+oozeboy_head_falling0000.png
+oozeboy_head_jumping0000.png
+oozeboy_head_rising0000.png
+oozeboy_legs_idle0000.png
+oozeboy_legs_running0000.png
+oozeboy_ice_legs0000.png
+oozeboy_stairs0000.png
+```
+
+Repeat the relevant numbered files for each frame in an animation. The original code currently expects these animation families: head idle/falling/jumping/rising; legs idle/running; optional ice legs; and a separate stairs sequence. The death-smoke animation is shared and does not need to be redrawn for each character unless a custom effect is desired.
+
+### Canvas, alignment, and packing rules
+
+- Every PNG must have a transparent background (RGBA).
+- Keep a consistent character pivot: the visual center of the assembled character should align with local origin `(0, 0)`, because the current head, legs, and ice sprites are all created at local `(0, 0)` with `anchor.set(0.5)`.
+- Keep the head and legs artwork positioned consistently relative to that pivot across all frames. Do not crop each frame tightly in a way that makes the character visibly jump around between frames. If frame bounds vary, preserve consistent transparent padding / registration.
+- Keep the legs frames the same canvas size and baseline; keep head frames registered to the same head pivot. The visible pixels may vary, but the pivot must not drift.
+- Do not combine head and legs into one flattened image; they are separate animated sprites.
+- Do not put all frames on one manually composed sheet yet. The current game uses a JSON atlas: each PNG becomes a named frame, and the atlas packer writes its rectangle into `CharAssets.json`.
+- Existing atlas is 2048 x 2048, but that is the current atlas size, not a requirement that each character's source sheet be 2048 x 2048.
+
+### Initial animation frame targets
+
+For a first working pass, use these as practical targets based on the existing characters (not strict requirements):
+- Head idle: 8–12 frames.
+- Head falling: 4–5 frames.
+- Head jumping: 6–8 frames.
+- Head rising: 4–5 frames.
+- Legs idle: 1 frame.
+- Legs running: 6–8 frames.
+- Ice legs: 3–5 frames only if needed.
+- Stairs: 8–12 frames if the character needs a custom climbing sequence.
+
+These are suggested starting counts, not exact copies of the original frame counts. We can adjust after seeing the finished art and checking the animation timing.
 
 ## Movement and animation
 
@@ -132,7 +223,7 @@ Current keyboard mappings:
 - Fireboy/default branch: Arrow Up / Left / Right.
 - Prototype id `gp`: T / F / H.
 
-The third-character prototype currently constructs the character with id `"wg"`, then manually replaces its cursor keys with T/F/H. The `gp` mapping branch exists, but the current spawned prototype does not use it because its id is still `"wg"`.
+The temporary third-character prototype and its T/F/H override were removed. Only the original `fb` and `wg` players are currently constructed.
 
 Touch-control setup has special handling for only `fb` and `wg`. Four-player input will need a deliberate control-layout design; simply adding more ids is not enough.
 
@@ -142,8 +233,6 @@ RequireJS module:
 - `States/Level/Level`
 
 The level parses the Tiled `Chars` object group and creates the original characters and doors from object properties. Original player ids are `fb` and `wg`.
-
-The experimental third player is currently added directly in `createCharObjects()` at approximately `(160, 896)`, using `"wg"` as its logical id. Its legs and head are tinted green (`65280`), and T/F/H keys are assigned manually.
 
 The original level remains a two-player game (`fb` and `wg`). The previous Greenboy experiment was removed in commit `9ad816ba5a2df7b9e3d9281def3c0a4f3e84e010`. Existing completion, touch-control, and tutorial code remains two-player-oriented.
 
