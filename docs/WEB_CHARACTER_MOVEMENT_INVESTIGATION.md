@@ -1,99 +1,67 @@
 # Web character movement and rig investigation
 
-Scope: `fbwg_full_web_version` only. The native C++ experiment is not part of this design.
+Scope: `fbwg_full_web_version` only. No Native C++ or `GAME/` work.
 
-## What is confirmed from this repository
+## Runtime source located
 
-- `index.html` boots RequireJS and loads `fireboy-and-watergirl-forest-temple.min.js`.
-- `version.js` loads Phaser 2.6, Phaser cache-buster, Spine and storage libraries from CDN.
-- `url.txt` points to the actual game runtime hosted separately at `qhya.github.io/3333333/fireboy-and-watergirl/fireboy-and-watergirl-1`. The checked-in JS bundle is the P2 physics library, not the game logic. Therefore the exact original movement constants and input event handlers are not in this repository yet.
-- `assets/atlasses/CharAssets.json` contains separate head and legs animation frames. Fireboy: head idle 19, run legs 8, jump head 11, rise head 5, fall head 5; Watergirl: head idle 30, run legs 8, jump head 11, rise head 11, fall head 11. Both have one idle-legs frame. The head frame dimensions vary by animation; legs are 130x172.
-- `assets/tilemaps/tilesets/Chars.json` tags character tiles as `fb` and `wg`; it also classifies door and diamond tiles. Those tile entries are not the animated player rig.
-- Tiled level object groups contain initial character placements. For example, Forest level 02 has character objects at x=40 and x=120, y=896 (64x64 object rectangles). This is level-object placement data, not proof of the sprite's physics-body size or anchor.
+The external runtime URL in `url.txt` is mirrored in the public repository `qhya/3333333`, at:
 
-## Important distinction: visual rig vs physics body
+`fireboy-and-watergirl/fireboy-and-watergirl-1/fireboy-and-watergirl-forest-temple.min.js`
 
-The character should have one logical root position `(x,y)`. Rendered pieces are children of that root:
+This is the actual game bundle, not merely the P2 physics library. The source was inspected in the minified bundle. The findings below are extracted from its character class.
 
-1. legs frame is drawn relative to the root;
-2. head frame is drawn relative to the same root, using its own per-frame offset/pivot;
-3. flipping left/right changes the rendered rig direction, not the collision body's width or position;
-4. the physics body is a separate rectangle/capsule-like shape configured from measurements of the original runtime. Never use the PNG bounding box as the collision body.
+## Original visual rig
 
-This keeps the feet planted while head frames change dimensions, and prevents a head animation from moving the player's collision position.
+The original character class builds a root sprite and adds separate child sprites:
 
-## Movement and keyboard synchronization model
+- legs: `{fire|water}_legs_idle0000`, with `running` frames 0000–0007 at 30 FPS;
+- head: `idle` frames 0000–0029, `falling` 0000–0004, `jumping` 0000–0010, `rising` 0000–0004, at 30 FPS;
+- ice legs: frames 0000–0004 at 10 FPS;
+- each head/legs child uses `anchor.set(.5)`;
+- the head and legs are children of the same `bodySprite` root. The source also creates a separate physics body and a feet sensor; the artwork bounds are not the collision body.
 
-Use one input state per player, sampled once per simulation update. Do not move a sprite directly inside individual keydown events. Key events only set booleans; the update loop converts the current input state into horizontal velocity and a jump request. The physics world advances all players in the same simulation step, then render positions are copied from physics roots.
+The head animation frame counts in the runtime are generic ranges (30 idle, 5 falling, 11 jumping, 5 rising). The actual atlas contains fewer frames for some Fireboy/Watergirl variants, so the source atlas and runtime naming should both be checked before using a frame range for a custom character.
 
-Suggested per-player state:
+## Original movement values found in runtime
 
-```js
-{
-  id: "p1",
-  characterId: "fire",
-  root: { x: 40, y: 896 },
-  velocity: { x: 0, y: 0 },
-  input: { left: false, right: false, jumpPressed: false },
-  facing: 1,
-  grounded: false,
-  animation: "idle"
-}
-```
+The character class prototype defines:
 
-Per update:
-- horizontal intent = right - left (-1, 0, +1);
-- set horizontal velocity from intent and configured run speed;
-- accept jump only on a grounded-to-jump transition; clear the one-shot jump request after consuming it;
-- physics applies gravity, resolves platform collisions, and updates the root;
-- choose animation from resolved state: airborne rising/falling before run/idle; run when horizontal intent is nonzero; idle otherwise;
-- advance animation clocks from simulation delta, not from the number of rendered frames.
+| Property | Runtime value |
+|---|---:|
+| feetFriction | 0.5 |
+| r1 | 0.48 |
+| r2 | 0.2 |
+| dr | 0.03 |
+| y1 | 0.2 |
+| y2 | -0.9 |
+| jumpImpulse | 1 |
+| jumpVelocity | 15.5 |
+| jumpIceVelocity | 10 |
+| runForce | 50 |
+| floatForce | 30 |
+| defaultMaxSpeed | 8.5 |
+| waterIceMaxSpeed | 2 |
+| absoluteMaxSpeed | 40 |
 
-For local multiplayer, each player's input is independent but all players share the same simulation tick. For LAN/internet later, transmit input state or input transitions with tick numbers; do not transmit PNG frame changes or raw screen positions as the authoritative game state.
+The body constructor creates a portal sensor (circle radius 0.1), two sensor/fixture structures using r1/r2/y1/y2, and a polygon fixture using the same geometry values. These are Box2D world units, not PNG pixels. The engine converts between pixels and meters through Phaser's Box2D `mpx/pxm` helpers. Exact body pixel dimensions therefore require the runtime's configured pixels-per-meter value and the complete body construction context.
 
-## PNG delivery format for the four characters
+Movement is sampled in the character `update()` method from `cursors.left/right/up.isDown`. Horizontal movement uses ground-contact normals and applies forces; jumping is gated by feet contacts / ground normal, applies an impulse, then sets or clamps vertical velocity. This is not a simple direct sprite translation.
 
-Provide transparent PNG files, not a single flattened full-body image. Use the same two-part rig as the original atlas:
+## New character asset decision
 
-- `head/idle_000.png ...`
-- `head/jump_000.png ...`
-- `head/rise_000.png ...`
-- `head/fall_000.png ...`
-- `legs/idle_000.png`
-- `legs/run_000.png ... run_007.png`
+The requested art direction is now **one complete full-body PNG per character**, not separate head and legs. The two generated assets are intended as static full-body sprites:
 
-For a first usable custom character, minimum set:
-- one idle head;
-- one idle legs;
-- one run head (can reuse idle head);
-- 8 run legs;
-- one jump head;
-- one rise head;
-- one fall head.
+- `characters/soap-girl.png`
+- `characters/ooze-boy.png`
 
-PNG rules:
-- RGBA with transparent background; no JPG.
-- Each frame is a separate PNG, not a screenshot of a sprite sheet.
-- Do not trim away transparent margins after alignment. If you do trim, record the trim offset in JSON.
-- Keep the character's visual scale consistent with Fireboy/Watergirl.
-- Keep feet baseline and horizontal center consistent across every legs frame.
-- Keep the neck/shoulder connection consistent across head frames.
-- Do not bake shadows, collision boxes, or level backgrounds into the character PNGs.
-- Number frames from `000` in playback order.
-- Head and legs are separate because the source atlas animates them independently.
+They retain transparent RGBA backgrounds and use one root sprite each. Do not apply the original head/legs animation offsets to these sprites. The current manifest marks them as one-frame idle assets; run/jump/fall animation frames still need to be authored.
 
-Exact canvas dimensions and pivots will be set after measuring the atlas artwork and original runtime render scale. Do not resize the custom art to 130x172 just because the legs atlas frames happen to be that size.
+## What is and is not ready
 
-## JSON contract
+Confirmed from runtime source: original character render hierarchy, animation frame ranges, anchor values, physics tuning constants, and the update-loop movement model.
 
-`character-rig.json` is the initial rig manifest. It defines the four IDs, asset paths, animation frame counts, layer order, proposed existing two-player key bindings, and explicit nulls for physics constants that still require runtime inspection.
+Still needs verification before claiming equivalent gameplay: Phaser Box2D pixels-per-meter configuration, complete world/body construction and exact pixel-space collision dimensions, original cursor key mapping implementation, and visual scale/feet baseline of the new full-body PNGs. Original movement constants are a baseline only; Soap Girl and Ooze Boy have not been play-tested.
 
-The next investigation step is to obtain the actual game runtime source or inspect the running game in-browser. Then measure:
-- Phaser world scale and tile size conversion;
-- body width/height and body offset;
-- gravity, run velocity, jump velocity and acceleration;
-- whether input is polled in `update` or via key events;
-- exact root-to-head and root-to-legs offsets;
-- whether the engine uses P2 body coordinates or sprite coordinates.
+## Integration plan
 
-Until those measurements are available, the constants stay unset rather than being guessed.
+Keep the new sprites as single full-body textures, create a per-character definition that maps their sprite texture and original baseline physics settings, then route the existing player-selection / character-construction path to the new definitions. Preserve the original physics body independently of sprite image dimensions. Add actual run/jump/fall art later without changing the collision body.
