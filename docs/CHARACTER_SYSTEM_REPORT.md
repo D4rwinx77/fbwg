@@ -318,3 +318,31 @@ For Soad Girl and Ooze Boy, the simple reliable route is therefore:
 This avoids requiring the user to manually build a sprite atlas or requiring the model to guess which PNG belongs to which animation. The visual grouping can be automated from filenames; only the initial semantic assignment (which files are head/legs/etc.) and pivot values need to be known.
 
 No new character assets or runtime code were changed as part of this investigation.
+
+
+## Native C++ four-player expansion: current coupling points
+
+The native port is a separate implementation from the Phaser/RequireJS version. Its current player count is also hard-coded to two, but the coupling points are different:
+
+- `Player::Kind` has only `Fireboy` and `Watergirl`.
+- `Player::handleEvent()` selects A/D/W for Fireboy and arrows for every non-Fireboy player.
+- `Player::render()` selects only `fire_states` or `water_states`; the new characters cannot be rendered by this enum without adding a visual definition.
+- `Game` owns exactly two `unique_ptr<Player>` members, calls both directly in event/update/render/shutdown, and stores two fixed finish positions.
+- `HazardContactListener` stores separate death flags and exit-contact counts for Fireboy and Watergirl. It also hard-codes the elemental diamond rules.
+- `Level` exposes exactly two start positions and two exit positions. Its current event signature accepts two player positions.
+- The current door animation and completion sequence is explicitly a Fireboy-door + Watergirl-door sequence.
+
+### Safe refactor boundary
+
+The lowest-risk order for a four-player native expansion is:
+
+1. Introduce a `CharacterDefinition` / player configuration that separates stable identity, visual animation set, controls, hazard immunity, and optional exit role.
+2. Keep the existing Fireboy and Watergirl definitions behavior-identical, and make their current enum-based behavior pass through those definitions.
+3. Replace the two owned player pointers in `Game` with an ordered player collection; centralize event, update, render, respawn, and cleanup loops.
+4. Replace per-character death booleans with player-specific death requests (or a collection keyed by player identity).
+5. Preserve the existing two exit/door rules as the default level policy. Do not invent extra exits or change the win condition while adding character slots.
+6. Add Soad Girl and Ooze Boy as selectable visual/controls definitions only after their PNG frames and pivots are supplied and grouped.
+
+This keeps the current two-player level behavior stable while preparing the code to host up to four local player objects. The fourth-player exit/finish policy remains deliberately unchanged until the project owner defines how the extra players participate in the existing finish condition.
+
+No native gameplay source was changed in this investigation; the report documents the current coupling and the safe refactor sequence.
