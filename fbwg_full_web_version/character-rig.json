@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "coordinateSystem": {
+    "units": "game-pixels",
+    "origin": "top-left",
+    "xAxis": "right-positive",
+    "yAxis": "down-positive",
+    "spriteAnchor": "feet-center",
+    "physicsBody": "independent-from-rendered-parts"
+  },
+  "characters": {
+    "fire": {
+      "displayName": "Fireboy",
+      "parts": {
+        "head": "characters/fire/head/{animation}_{frame}.png",
+        "legs": "characters/fire/legs/{animation}_{frame}.png"
+      },
+      "animations": {
+        "idle": {
+          "headFrames": 19,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        },
+        "run": {
+          "headFrames": 1,
+          "legsFrames": 8,
+          "fps": 12,
+          "loop": true
+        },
+        "jump": {
+          "headFrames": 11,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "rise": {
+          "headFrames": 5,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "headFrames": 5,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "water": {
+      "displayName": "Watergirl",
+      "parts": {
+        "head": "characters/water/head/{animation}_{frame}.png",
+        "legs": "characters/water/legs/{animation}_{frame}.png"
+      },
+      "animations": {
+        "idle": {
+          "headFrames": 30,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        },
+        "run": {
+          "headFrames": 1,
+          "legsFrames": 8,
+          "fps": 12,
+          "loop": true
+        },
+        "jump": {
+          "headFrames": 11,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "rise": {
+          "headFrames": 11,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "headFrames": 11,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "soadgirl": {
+      "displayName": "Soad Girl",
+      "parts": {
+        "head": "characters/soadgirl/head/{animation}_{frame}.png",
+        "legs": "characters/soadgirl/legs/{animation}_{frame}.png"
+      },
+      "animations": {
+        "idle": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        },
+        "run": {
+          "headFrames": 1,
+          "legsFrames": 8,
+          "fps": 12,
+          "loop": true
+        },
+        "jump": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "rise": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    },
+    "oozeboy": {
+      "displayName": "Ooze Boy",
+      "parts": {
+        "head": "characters/oozeboy/head/{animation}_{frame}.png",
+        "legs": "characters/oozeboy/legs/{animation}_{frame}.png"
+      },
+      "animations": {
+        "idle": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        },
+        "run": {
+          "headFrames": 1,
+          "legsFrames": 8,
+          "fps": 12,
+          "loop": true
+        },
+        "jump": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "rise": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": false
+        },
+        "fall": {
+          "headFrames": 1,
+          "legsFrames": 1,
+          "fps": 12,
+          "loop": true
+        }
+      }
+    }
+  },
+  "rendering": {
+    "layersBackToFront": [
+      "legs",
+      "head"
+    ],
+    "mirrorForDirection": true,
+    "useTrimmedFrameOffsets": true,
+    "preserveTransparentPixels": true,
+    "headAndLegsShareRootAnchor": true
+  },
+  "physics": {
+    "bodyWidth": null,
+    "bodyHeight": null,
+    "bodyOffsetX": null,
+    "bodyOffsetY": null,
+    "gravity": null,
+    "runSpeed": null,
+    "jumpVelocity": null,
+    "note": "Fill from the original game's runtime measurements; do not infer collision geometry from PNG dimensions."
+  },
+  "input": {
+    "fire": {
+      "left": "A",
+      "right": "D",
+      "jump": "W"
+    },
+    "water": {
+      "left": "LEFT",
+      "right": "RIGHT",
+      "jump": "UP"
+    },
+    "note": "Existing two-player bindings observed in project history; additional player bindings are not assigned yet."
+  }
+}
