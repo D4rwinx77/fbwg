@@ -221,13 +221,12 @@ RequireJS module:
 Current keyboard mappings:
 - Watergirl id `wg`: W / A / D.
 - Fireboy/default branch: Arrow Up / Left / Right.
-- Prototype id `gp`: T / F / H.
 
 The temporary third-character prototype and its T/F/H override were removed. Only the original `fb` and `wg` players are currently constructed.
 
 Touch-control setup has special handling for only `fb` and `wg`. Four-player input will need a deliberate control-layout design; simply adding more ids is not enough.
 
-## Level integration and current prototype
+## Level integration and current player setup
 
 RequireJS module:
 - `States/Level/Level`
