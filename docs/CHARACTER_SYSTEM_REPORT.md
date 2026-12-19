@@ -11,6 +11,9 @@ Status: investigation notes; no gameplay code changed by this report.
 - The camera should show the **whole level at once**, with all characters visible together. It should not independently follow each character.
 - Current work is focused on understanding and extending character creation, visuals, animation, controls, and physics.
 - The temporary Greenboy test character has been removed; future characters will be built as proper visual/behavior definitions, not tinted copies.
+- Character selection must enforce **unique character choices**: no two active players may select the same character.
+- Every selected character must have its **own matching exit door**. A player completes their route by reaching the door assigned to that character; the level's completion policy must account for every selected player reaching their own door.
+- The four selectable character identities are Fireboy, Watergirl, Soad Girl, and Ooze Boy. With unique selection, the maximum is four players, and a two- or three-player session uses a unique subset of those characters.
 - The two planned additional characters are named **Soad Girl** and **Ooze Boy**. These are the approved display names; suggested stable code ids are `soadgirl` and `oozeboy` (not yet implemented).
 - The user is designing the artwork for both new characters as separated transparent pieces.
 - No third exit, new win condition, or new level-completion rules are part of the current milestone.
@@ -342,7 +345,23 @@ The lowest-risk order for a four-player native expansion is:
 4. Replace per-character death booleans with player-specific death requests (or a collection keyed by player identity).
 5. Preserve the existing two exit/door rules as the default level policy. Do not invent extra exits or change the win condition while adding character slots.
 6. Add Soad Girl and Ooze Boy as selectable visual/controls definitions only after their PNG frames and pivots are supplied and grouped.
+7. Add a character-selection phase that rejects duplicate character assignments and records the selected character for each player.
+8. Extend level data so each selected character has a distinct matching start/door assignment; generalize exit-contact tracking and the finish sequence to iterate over the selected players rather than assuming exactly Fireboy + Watergirl.
 
 This keeps the current two-player level behavior stable while preparing the code to host up to four local player objects. The fourth-player exit/finish policy remains deliberately unchanged until the project owner defines how the extra players participate in the existing finish condition.
 
 No native gameplay source was changed in this investigation; the report documents the current coupling and the safe refactor sequence.
+
+
+## Confirmed selection and exit rules
+
+The project owner confirmed that **duplicate character picks are not allowed**. Each active player must choose a different character from the four available identities. This means sessions can contain one to four players, with no repeated character identity.
+
+Each selected character must also have an individual matching door/exit. The finish system must therefore track the selected roster and require every selected player to reach their own assigned door before the session completes. The old fixed Fireboy + Watergirl door sequence is not the final design; it is only the legacy behavior to preserve until the generalized selected-player exit system is implemented.
+
+For example:
+- 2 players: two different characters, each with their own matching door.
+- 3 players: three different characters, each with their own matching door.
+- 4 players: all four characters, each with their own matching door.
+
+This rule affects character selection, level object data, door visuals/identifiers, collision/contact tracking, HUD/finish state, and level completion logic.
