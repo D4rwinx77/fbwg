@@ -90,7 +90,7 @@
     "soadgirl": {
       "displayName": "Soap Girl",
       "renderMode": "single-full-body-sprite",
-      "sprite": "characters/soad-girl.png",
+      "sprite": "characters/soap-girl.png",
       "sourceArtwork": "user-reference-plus-generated-cleanup",
       "animations": {
         "idle": {
