@@ -87,10 +87,10 @@
         }
       }
     },
-    "soadgirl": {
-      "displayName": "Soap Girl",
+    "oozeboy": {
+      "displayName": "Ooze Boy",
       "renderMode": "single-full-body-sprite",
-      "sprite": "characters/soap-girl.png",
+      "sprite": "characters/ooze-boy.png",
       "sourceArtwork": "user-reference-plus-generated-cleanup",
       "animations": {
         "idle": {
@@ -101,10 +101,10 @@
       },
       "note": "One full-body PNG is the initial static sprite. Do not split into head/legs; animated variants can be added later from this same silhouette."
     },
-    "oozeboy": {
-      "displayName": "Ooze Boy",
+    "soapgirl": {
+      "displayName": "Soap Girl",
       "renderMode": "single-full-body-sprite",
-      "sprite": "characters/ooze-boy.png",
+      "sprite": "characters/soap-girl.png",
       "sourceArtwork": "user-reference-plus-generated-cleanup",
       "animations": {
         "idle": {
