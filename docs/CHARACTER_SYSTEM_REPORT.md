@@ -63,6 +63,37 @@ The constructor currently:
 
 The head animation states include idle, falling, jumping, and rising. The legs have idle and running frames; the ice-legs sprite has a looping animation. The class also includes stair-climbing and death-smoke animations.
 
+
+## Detailed atlas animation inventory
+
+The atlas metadata was counted directly from `CharAssets.json`. For each original character, the current visual set contains:
+
+| Piece / animation | Fireboy frames | Watergirl frames |
+|---|---:|---:|
+| Head idle | 19 | 30 |
+| Head falling | 5 | 11 |
+| Head jumping | 11 | 11 |
+| Head rising | 5 | 11 |
+| Legs idle | 1 | 1 |
+| Legs running | 8 | 8 |
+| Ice legs | 3 | 3 |
+| Stairs | 30 | 30 |
+
+The head, legs, and ice-legs are separate Phaser sprites. The stairs sequence is a separate animated sprite created when the character uses stairs. Each named frame is a rectangular cutout in the shared atlas PNG; the PNG is a packed sheet, while the JSON maps frame names to their coordinates and dimensions.
+
+Examples of frame dimensions from the atlas (width x height):
+- Legs idle/running: 130 x 172 for both characters.
+- Fireboy head idle/falling: 130 x 162; jumping: 156 x 130; rising: 106 x 130.
+- Watergirl head idle: 130 x 162; falling: 130 x 204; jumping: 174 x 142; rising: 132 x 143.
+- Ice legs: Fireboy 72 x 88; Watergirl 66 x 110.
+- Stairs: Fireboy 71 x 103; Watergirl 70 x 103.
+
+### Implication for new character artwork
+
+The new characters can follow the same separated-piece approach. A practical source-art layout is transparent PNGs for at least the animated head and legs, plus any character-specific ice/elemental piece and a stairs pose/sequence if that character needs it. The original game's final runtime format is not one PNG per animation frame: it packs named transparent frame images into `CharAssets.png` and indexes them in `CharAssets.json`. We can either maintain separate source PNG files during art production and pack them into an atlas later, or load individual PNGs directly; using the existing atlas pipeline is closer to the original game and keeps the character class consistent.
+
+The user plans to create the new character appearance at the art stage. No new artwork has been requested or generated yet.
+
 ## Movement and animation
 
 The character's `update()` method reads the cursor state and applies Box2D forces/impulses. It handles:
