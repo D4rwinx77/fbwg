@@ -70,7 +70,7 @@ function draw(){
  ctx.fillStyle="#6e7482";ctx.fillRect(0,floorY+2,960,85);ctx.fillStyle="#a8adba";ctx.fillRect(0,floorY,960,5);
  ctx.fillStyle="#9da4b4";ctx.font="14px system-ui";ctx.fillText("GROUND / FEET BASELINE",16,floorY+28);
  for(const p of players){
-  const id=character(p),img=images[id],w=p.w,h=p.h;
+  const id=character(p),img=images[id],h=p.h,w=loaded[id]?h*img.naturalWidth/img.naturalHeight:p.w;
   if(loaded[id]){
    ctx.save();ctx.translate(p.x,p.y);ctx.scale(p.facing,1);
    ctx.drawImage(img,-w/2,-h,w,h);ctx.restore();
