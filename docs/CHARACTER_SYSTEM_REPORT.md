@@ -10,7 +10,7 @@ Status: investigation notes; no gameplay code changed by this report.
 - The intended maximum is **four playable characters / four local players**.
 - The camera should show the **whole level at once**, with all characters visible together. It should not independently follow each character.
 - Current work is focused on understanding and extending character creation, visuals, animation, controls, and physics.
-- The existing third-character prototype should be preserved while the system is studied.
+- The temporary Greenboy test character has been removed; future characters will be built as proper visual/behavior definitions, not tinted copies.
 - No third exit, new win condition, or new level-completion rules are part of the current milestone.
 - The user will design a new character's appearance when the project reaches the art/design stage.
 
@@ -114,14 +114,7 @@ The level parses the Tiled `Chars` object group and creates the original charact
 
 The experimental third player is currently added directly in `createCharObjects()` at approximately `(160, 896)`, using `"wg"` as its logical id. Its legs and head are tinted green (`65280`), and T/F/H keys are assigned manually.
 
-Known limitations of the current prototype:
-- The creation code is in a shared level method and is not guarded to Level 1, so it may appear in other levels too.
-- The third character is not wired into the original two-player door/win/death checks.
-- Original completion logic still checks only `pers1`, `pers2`, `door1`, and `door2`.
-- Existing touch-control toggle and tutorial checks are still two-player-oriented.
-- The shutdown method includes cleanup for `pers3`.
-
-These are documented limitations, not changes made by this report.
+The original level remains a two-player game (`fb` and `wg`). The previous Greenboy experiment was removed in commit `9ad816ba5a2df7b9e3d9281def3c0a4f3e84e010`. Existing completion, touch-control, and tutorial code remains two-player-oriented.
 
 ## Camera observation
 
@@ -165,4 +158,4 @@ This is a design direction only; it has not been implemented.
 - `ORG/assets/atlasses/CharAssets.png`
 - `ORG/assets/atlasses/CharAssets.json`
 
-No game code or asset files were modified while preparing this report.
+The report was updated after removing the temporary Greenboy experiment. No art assets were changed.
