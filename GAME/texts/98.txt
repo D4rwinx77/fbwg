@@ -1,3 +1,0 @@
-gracias a Erin Catto & Skatehead
---- RECORDSEPARATOR ---
-por crear/adaptar Box2D
