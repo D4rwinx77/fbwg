@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "coordinateSystem": {
     "units": "game-pixels",
     "origin": "top-left",
@@ -88,103 +88,63 @@
       }
     },
     "soadgirl": {
-      "displayName": "Soad Girl",
-      "parts": {
-        "head": "characters/soadgirl/head/{animation}_{frame}.png",
-        "legs": "characters/soadgirl/legs/{animation}_{frame}.png"
-      },
+      "displayName": "Soap Girl",
+      "renderMode": "single-full-body-sprite",
+      "sprite": "characters/soad-girl.png",
+      "sourceArtwork": "user-reference-plus-generated-cleanup",
       "animations": {
         "idle": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": true
-        },
-        "run": {
-          "headFrames": 1,
-          "legsFrames": 8,
-          "fps": 12,
-          "loop": true
-        },
-        "jump": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": false
-        },
-        "rise": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": false
-        },
-        "fall": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
+          "frames": 1,
+          "fps": 1,
           "loop": true
         }
-      }
+      },
+      "note": "One full-body PNG is the initial static sprite. Do not split into head/legs; animated variants can be added later from this same silhouette."
     },
     "oozeboy": {
       "displayName": "Ooze Boy",
-      "parts": {
-        "head": "characters/oozeboy/head/{animation}_{frame}.png",
-        "legs": "characters/oozeboy/legs/{animation}_{frame}.png"
-      },
+      "renderMode": "single-full-body-sprite",
+      "sprite": "characters/ooze-boy.png",
+      "sourceArtwork": "user-reference-plus-generated-cleanup",
       "animations": {
         "idle": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": true
-        },
-        "run": {
-          "headFrames": 1,
-          "legsFrames": 8,
-          "fps": 12,
-          "loop": true
-        },
-        "jump": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": false
-        },
-        "rise": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
-          "loop": false
-        },
-        "fall": {
-          "headFrames": 1,
-          "legsFrames": 1,
-          "fps": 12,
+          "frames": 1,
+          "fps": 1,
           "loop": true
         }
-      }
+      },
+      "note": "One full-body PNG is the initial static sprite. Do not split into head/legs; animated variants can be added later from this same silhouette."
     }
   },
   "rendering": {
     "layersBackToFront": [
-      "legs",
-      "head"
+      "single-full-body-sprite"
     ],
     "mirrorForDirection": true,
     "useTrimmedFrameOffsets": true,
     "preserveTransparentPixels": true,
-    "headAndLegsShareRootAnchor": true
+    "headAndLegsShareRootAnchor": true,
+    "fullBodySpritesDoNotUseHeadLegOffsets": true
   },
   "physics": {
-    "bodyWidth": null,
-    "bodyHeight": null,
-    "bodyOffsetX": null,
-    "bodyOffsetY": null,
-    "gravity": null,
-    "runSpeed": null,
-    "jumpVelocity": null,
-    "note": "Fill from the original game's runtime measurements; do not infer collision geometry from PNG dimensions."
+    "engine": "Box2D (via Phaser Box2D plugin)",
+    "units": "meters for Box2D fixture parameters; game positions converted by Phaser mpx/pxm",
+    "bodyShape": "polygon from original character constructor",
+    "fixtureParameters": {
+      "r1": 0.48,
+      "r2": 0.2,
+      "dr": 0.03,
+      "y1": 0.2,
+      "y2": -0.9
+    },
+    "jumpImpulse": 1,
+    "jumpVelocity": 15.5,
+    "jumpIceVelocity": 10,
+    "runForce": 50,
+    "floatForce": 30,
+    "defaultMaxSpeed": 8.5,
+    "absoluteMaxSpeed": 40,
+    "note": "Values are copied from the original runtime class prototype. They are original Fireboy/Watergirl tuning, not yet validated for Soap Girl/Ooze Boy. Reuse initially only as a baseline."
   },
   "input": {
     "fire": {
