@@ -365,3 +365,20 @@ For example:
 - 4 players: all four characters, each with their own matching door.
 
 This rule affects character selection, level object data, door visuals/identifiers, collision/contact tracking, HUD/finish state, and level completion logic.
+
+
+## PNG character-art inspection pipeline
+
+A first-stage importer tool now exists at `tools/inspect_character_art.py`. It accepts a single drop folder of PNGs (including nested subfolders), inventories every readable image, records dimensions/aspect ratio/transparent alpha bounds/SHA-256, adds conservative filename-based role and animation-state hints, and creates numbered contact sheets plus `manifest.draft.json`. It does not move or rename source artwork.
+
+Usage:
+```powershell
+python tools/inspect_character_art.py .\art_drop --character soadgirl
+python tools/inspect_character_art.py .\art_drop --character oozeboy
+```
+
+The contact sheets are the bridge between raw images and semantic grouping. Pixel dimensions alone cannot reliably distinguish a head from legs or infer animation order. Once the user's artwork is supplied, inspect the contact sheets and prepare the reviewed manifest (role, state, frame order, layer offset, and pivot) without asking the user to manually sort every image.
+
+Pipeline details and current milestones are documented in `docs/CHARACTER_ART_IMPORT_PIPELINE.md`.
+
+Current implementation status: inspection/contact-sheet generation is implemented; manifest-to-C++ generation and runtime registration are still pending. No custom character PNGs have been supplied or integrated yet.
