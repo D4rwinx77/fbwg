@@ -278,3 +278,43 @@ This is a design direction only; it has not been implemented.
 - `ORG/assets/atlasses/CharAssets.json`
 
 The report was updated after removing the temporary Greenboy experiment. No art assets were changed.
+
+
+## Native C++ character-piece extraction and grouping
+
+The native port already has an automated grouping pipeline for the original SWF characters. The useful source is `tools/gen_character_anim.py`; it should be treated as the reference for how separated art is assembled, rather than manually sorting hundreds of extracted PNGs.
+
+### What the original SWF says
+
+- `GAME/scripts/FireBoy.as` declares `mc_1` through `mc_5` on symbol 1058.
+- `GAME/scripts/WaterGirl.as` declares the same five MovieClip layers on symbol 560.
+- `GAME/symbolClass/symbols.csv` maps symbol 1058 to `FireBoy` and 560 to `WaterGirl`.
+- The exported standalone character sprites are in `GAME/char`; animated sub-symbol frames are in `GAME/sprites/DefineSprite_<id>/`.
+
+### How the generator groups pieces
+
+`tools/gen_character_anim.py` parses the SWF display lists directly:
+
+1. It opens the root FireBoy / WaterGirl symbol.
+2. It finds child display-list entries named `mc_1` through `mc_5`, which are the five character states.
+3. For each state, it reads the first frame's display-list depths. Each depth becomes a separate visual layer.
+4. If a layer references an animated sprite symbol, it collects every frame from that sprite directory (the animated head).
+5. Otherwise, it walks the matching frame/depth through the state timeline and rasterizes each vector shape into an individual PNG (the body/legs animation).
+6. It preserves the SWF transform offsets and writes the ordered paths, offsets, layer type, and frame counts into `native/src/CharacterAnimData.h`.
+7. `Assets.cpp` loads each unique part once; `Player.cpp` selects one of the five states and draws its layers using the stored offsets and pivot.
+
+The generated data uses `CharPart`, `CharLayer`, and `CharState`. A part stores a PNG path plus its source origin; a layer stores whether it is the head, its local transform, and its frame sequence; a state stores the root transform and its layers.
+
+### Important finding for the new custom PNG pieces
+
+The generator is currently **SWF-driven**, not a general-purpose folder importer. It can automatically understand original Flash MovieClips because their timeline, symbol IDs, display-list depths, and transforms are encoded in the SWF. A folder of custom PNGs does not contain that structural information.
+
+For Soad Girl and Ooze Boy, the simple reliable route is therefore:
+- Keep each exported PNG as a separate file.
+- Group files by character, body part, animation name, and frame number using a predictable filename/folder convention.
+- Generate a small manifest (or generated C++ data) from those names, with explicit per-part offsets/pivots and animation frame order.
+- Load the generated part list through the same `GameAssets::getPart()` path.
+
+This avoids requiring the user to manually build a sprite atlas or requiring the model to guess which PNG belongs to which animation. The visual grouping can be automated from filenames; only the initial semantic assignment (which files are head/legs/etc.) and pivot values need to be known.
+
+No new character assets or runtime code were changed as part of this investigation.
