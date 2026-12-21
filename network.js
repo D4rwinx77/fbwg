@@ -108,6 +108,7 @@
       ? "Waiting for another player to join..."
       : "Players connected. More friends can join this room.");
     showRoom(true);
+    setBusy(false);
   }
 
   function handleMessage(message) {
@@ -119,6 +120,7 @@
     } else if (message.type === "left_room") {
       currentRoom = null;
       showRoom(false);
+      setBusy(false);
       setStatus("You left the room.");
     } else if (message.type === "error") {
       setStatus(message.message || "Room error.", true);
