@@ -71,4 +71,5 @@ function load(r) {
   r.playing = true; r.round = (r.round || 0) + 1;
   tell(r, { t: "load", level: r.level, seats: seats(r), chars: r.chars, round: r.round });
 }
-server.listen(PORT, () => console.log("Open http://localhost:" + PORT));
+if (require.main === module) server.listen(PORT, () => console.log("Open http://localhost:" + PORT));
+module.exports = server;
