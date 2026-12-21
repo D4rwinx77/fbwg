@@ -1,8 +1,7 @@
-
 <!doctype html>
 <!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
 <!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
-<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
+<!--[if IE 8]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
 <!--[if gt IE 8]><!-->
 <html class="no-js"> <!--<![endif]-->
 <html lang="en">
@@ -12,7 +11,7 @@
     <meta charset="utf-8" />
     <meta name="format-detection" content="telephone=no">
     <meta name="HandheldFriendly" content="true" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="Bubblez">
     <meta id="viewport" name="viewport" content="width=device-width,initial-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui,shrink-to-fit=no" />
@@ -23,22 +22,39 @@
     <meta name="apple-mobile-web-app-title" content="Fireboy & Watergirl 1 Forest Temple">
     <title>Fireboy & Watergirl 1 Forest Temple Unblocked - ClassRoom6x</title>
 
-
-
-    <script type="text/javascript">
-
-    </script>
-
-
-
-
-
+    <script type="text/javascript"></script>
 
     <link rel="manifest" href="manifest.json">
     <link rel="icon" sizes="60x60" href="icon-60x60.png">
     <link rel="apple-touch-icon" href="icon-60x60.png">
 
+    <style>
+        /* إخفاء قوائم اللاعبين والأونلاين افتراضياً */
+        #pm, #net, #burger {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+	#net.net-closed {
+    		display: none !important;
+	}
 
+        /* إظهارها بعد الضغط على PLAY */
+        body.playing #pm,
+        body.playing #net,
+        body.playing #burger {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+        /* زر ☰ يخفي/يظهر لوحة Online فقط */
+        #net.hidden {
+            display: none !important;
+        }
+    </style>
 </head>
 
 <body style="margin: 0px; overflow:hidden;">
@@ -54,12 +70,6 @@
         <div id="debug-fps" style="color:#ff0000; position: absolute; top: 0;"></div>
     </div>
 
-
-
-
-
-
-
     <script type="text/javascript">
         var _azerionIntegration = {
             "af": false,
@@ -70,13 +80,8 @@
             "cp": false
         }
 
-
-
-
         var gameName = "fireboy-and-watergirl-forest-temple.min.js";
 
-
-        //This all here is for cache busting;
         function addScript(src, buster, callback) {
             var s = document.createElement('script');
             s.setAttribute('src', src + '?v=' + buster);
@@ -86,20 +91,102 @@
             document.body.appendChild(s);
         }
 
-
-
-
-
-
         addScript('version.js', Date.now(), function() {
-
-
-
             require(["fireboy-and-watergirl-forest-temple.min.js?v=" + version]);
-
-
         });
     </script>
+
+    <style>
+        #pm{position:fixed;left:8px;top:8px;z-index:99999;font:700 14px "Trebuchet MS",sans-serif;color:#f6e7b0;max-height:96vh;overflow:auto}
+        #pm button{font:inherit;color:inherit;cursor:pointer;border:2px solid #8d7a3c;border-radius:12px;background:linear-gradient(#5a5030,#2b2618);box-shadow:0 4px 0 #15120a;margin:3px;padding:6px 14px;transition:transform .1s}
+        #pm button:hover{transform:translateY(-2px)}#pm button:active{transform:translateY(3px);box-shadow:none}
+        #pm button[aria-pressed=true]{border-color:#ffe27a;box-shadow:0 0 12px #ffd84a;background:linear-gradient(#8a7430,#4a3c14)}
+        #pm .box{background:#1d1a10f2;border:3px solid #c9a94a;border-radius:16px;padding:10px;margin-top:6px}
+        #pm .card{width:84px;padding:4px!important;font-size:12px!important}
+        #pm i{display:block;width:65px;height:81px;margin:auto;background-size:1024px}
+    </style>
+
+    <div id="pm"><button id="pmt">Players</button><div class="box" hidden></div></div>
+
+    <script>
+        (function(){
+            var box=document.querySelector("#pm .box"),
+                ids=["fire","water","soap","ooze"],
+                A="assets/atlasses/CharAssets.png",
+                S="assets/skins/skins.png",
+                info={
+                    fire:["Fireboy",A,0,431],
+                    water:["Watergirl",A,670,234],
+                    soap:["Soap girl",S,670,234],
+                    ooze:["Ooze boy",S,0,431]
+                },
+                keys=["arrows","W A D","I J L","numpad 4 8 6"],
+                c={n:1,chars:ids.slice()};
+
+            try{Object.assign(c,JSON.parse(localStorage.getItem("fbwg_select")))}catch(e){}
+
+            function fix(){
+                if([1,2,3,4].indexOf(c.n)<0)c.n=1;
+                var u=[];
+                c.chars=[0,1,2,3].map(function(i){
+                    var v=c.chars[i];
+                    if(ids.indexOf(v)<0||u.indexOf(v)>=0)
+                        v=ids.filter(function(x){return u.indexOf(x)<0})[0];
+                    u.push(v);
+                    return v;
+                });
+            }
+
+            function btn(p,on,f){
+                var b=document.createElement("button");
+                b.setAttribute("aria-pressed",on);
+                b.onclick=function(){
+                    f();
+                    fix();
+                    try{localStorage.setItem("fbwg_select",JSON.stringify(c))}catch(e){}
+                    draw();
+                };
+                p.appendChild(b);
+                return b;
+            }
+
+            function row(t){
+                var d=document.createElement("div");
+                d.textContent=t;
+                d.appendChild(document.createElement("br"));
+                box.appendChild(d);
+                return d;
+            }
+
+            function draw(){
+                box.innerHTML="";
+                var r=row("How many players?");
+                [1,2,3,4].forEach(function(n){
+                    btn(r,c.n==n,function(){c.n=n}).textContent=n;
+                });
+                for(var i=0;i<c.n;i++)(function(i){
+                    var d=row("Player "+(i+1)+" ("+(c.n==1?"arrows or W A D":keys[i])+")");
+                    ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){
+                        var v=info[x],
+                            b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});
+                        b.className="card";
+                        b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0];
+                    });
+                })(i);
+                row("Restart the level to apply.");
+            }
+
+            fix();
+            draw();
+
+            document.getElementById("pmt").onclick=function(){
+                box.hidden=!box.hidden;
+                this.blur();
+            };
+        })();
+    </script>
+
+    <script src="net.js"></script>
 </body>
 
 </html>

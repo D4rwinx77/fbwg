@@ -1,0 +1,197 @@
+diff --git a/fireboy-and-watergirl-forest-temple.min.js b/fireboy-and-watergirl-forest-temple.min.js
+index f4b424b..ad78fe4 100644
+--- a/fireboy-and-watergirl-forest-temple.min.js
++++ b/fireboy-and-watergirl-forest-temple.min.js
+@@ -1,21 +1,47 @@
+ window.FBWGids = ["fire", "water", "soap", "ooze"];
+ window.FBWGcfg = function() {
+-  var c = {n: 2, chars: []}, used = [];
++  var c = {n: 1, chars: []}, used = [];
+   try { Object.assign(c, JSON.parse(localStorage.getItem("fbwg_select"))) } catch (e) {}
+   c.chars = [0, 1, 2, 3].map(function(i) {
+     var v = c.chars[i];
+     (window.FBWGids.indexOf(v) < 0 || used.indexOf(v) >= 0) && (v = window.FBWGids.filter(function(x) { return used.indexOf(x) < 0 })[0]);
+     return used.push(v), v
+   });
++  [1, 2, 3, 4].indexOf(c.n) < 0 && (c.n = 1);
+   return c
+ };
+ window.FBWGatlas = function(who) {
+   return "soap" === who || "ooze" === who ? "Skins" : "CharAssets"
+ };
++window.FBWGgems = {};
++window.FBWGgem = function(game, el, sprite) {
++  var c = window.FBWGcfg(), who = {fb: "ooze", wg: "soap"}[el], hue = {ooze: 278, soap: 330}[who];
++  if (!who || c.chars.slice(0, c.n).indexOf(who) < 0) return;
++  var bmd = window.FBWGgems[who];
++  if (!bmd || bmd.game !== game) {
++    var f = game.cache.getFrameByName("CharAssets", "diamond_" + el + "0000");
++    bmd = game.make.bitmapData(f.sourceSizeW, f.sourceSizeH);
++    bmd.ctx.drawImage(game.cache.getImage("CharAssets"), f.x, f.y, f.width, f.height, f.spriteSourceSizeX, f.spriteSourceSizeY, f.width, f.height);
++    var img = bmd.ctx.getImageData(0, 0, bmd.width, bmd.height), d = img.data;
++    var tint = Phaser.Color.HSLtoRGB(hue / 360, 1, .5), base = [tint.r / 255, tint.g / 255, tint.b / 255];
++    for (var i = 0; i < d.length; i += 4) {
++      var hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]);
++      for (var k = 0; k < 3; k++) d[i + k] = lo + (hi - lo) * base[k]
++    }
++    bmd.ctx.putImageData(img, 0, 0);
++    bmd.dirty = !0;
++    window.FBWGgems[who] = bmd
++  }
++  sprite.loadTexture(bmd)
++};
+ window.FBWGdress = function(p, slot) {
+   var K = Phaser.Keyboard, kb = p.game.input.keyboard,
+     keys = {p3: [K.I, K.J, K.L], p4: [K.NUMPAD_8, K.NUMPAD_4, K.NUMPAD_6]}[slot];
+   p.data.door = slot;
++  if (1 === window.FBWGcfg().n && !p.cursors.buttons) {
++    var both = function(a, b) { var x = kb.addKey(a), y = kb.addKey(b); return {get isDown() { return x.isDown || y.isDown }} };
++    p.cursors.up = both(K.UP, K.W), p.cursors.left = both(K.LEFT, K.A), p.cursors.right = both(K.RIGHT, K.D)
++  }
+   keys && (p.cursors.up = kb.addKey(keys[0]), p.cursors.left = kb.addKey(keys[1]), p.cursors.right = kb.addKey(keys[2]))
+ };
+ window.FBWGextras = function(level, Char, objs) {
+@@ -63,6 +89,13 @@ window.FBWGextras = function(level, Char, objs) {
+     pers.signal.add(level.checkEndGame), door.signal.add(level.checkEndGame);
+     "fb" === q.slot ? (level.pers1 = pers, level.door1 = door) : "wg" === q.slot ? (level.pers2 = pers, level.door2 = door) : level.extras.push({pers: pers, door: door})
+   })
++  if (1 === c.n) {
++    level.pers2 = level.door2 = null;
++    level.totalDiamonds = objs.filter(function(o) {
++      var d = o.properties && o.properties.char;
++      return "diamond" === o.type && ("fbwg" === d || d === players[0].el)
++    }).length
++  }
+ };
+ /*GROUNDLOOK-BEGIN*/
+ (function() {
+@@ -27558,7 +27591,7 @@ box2d.b2MotorJoint.prototype.m_linearMass = null, box2d.b2MotorJoint.prototype.m
+                 function d(b, c, e, f) {
+                     this.grabbed = a(this.grabbed, this);
+                     var g, h, i;
+-                    return c += b.physics.box2d.mpx(1), e -= b.physics.box2d.mpx(1), d.__super__.constructor.call(this, b, c, e, "CharAssets", "_default0000"), this.game.physics.box2d.enable(this), this.sprite = b.make.sprite(0, 0, "CharAssets", "diamond_" + f + "0000"), this.sprite.anchor.set(.5), this.addChild(this.sprite), this.signal = new Phaser.Signal, this.body.clearFixtures(), this.body.mass = 0, i = new box2d.b2PolygonShape, i.SetAsOrientedBox(this.options.width / 2, this.options.height / 2, new box2d.b2Vec2(0, 0), 0), h = new box2d.b2FixtureDef, h.shape = i, h.friction = .7, h.restitution = 0, h.density = 0, h.userData = "diamond-" + f, h.isSensor = !0, h.userData = {
++                    return c += b.physics.box2d.mpx(1), e -= b.physics.box2d.mpx(1), d.__super__.constructor.call(this, b, c, e, "CharAssets", "_default0000"), this.game.physics.box2d.enable(this), this.sprite = b.make.sprite(0, 0, "CharAssets", "diamond_" + f + "0000"), window.FBWGgem(b, f, this.sprite), this.sprite.anchor.set(.5), this.addChild(this.sprite), this.signal = new Phaser.Signal, this.body.clearFixtures(), this.body.mass = 0, i = new box2d.b2PolygonShape, i.SetAsOrientedBox(this.options.width / 2, this.options.height / 2, new box2d.b2Vec2(0, 0), 0), h = new box2d.b2FixtureDef, h.shape = i, h.friction = .7, h.restitution = 0, h.density = 0, h.userData = "diamond-" + f, h.isSensor = !0, h.userData = {
+                         lightProperties: {
+                             type: "transparent"
+                         }
+@@ -30450,7 +30483,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                         }
+                     }(this)), this.game.TouchManager.register(this, "pinch", function(a) {
+                         return function(b) {
+-                            if (!a.game.level.pers1.cursors.active && !a.game.level.pers2.cursors.active) return null == a.userScale && (a.pinchScale = a.level.root.scale.x, a.pinchOrigin = {
++                            if (!a.game.level.pers1.cursors.active && !(a.game.level.pers2 && a.game.level.pers2.cursors.active)) return null == a.userScale && (a.pinchScale = a.level.root.scale.x, a.pinchOrigin = {
+                                 x: -a.level.root.x,
+                                 y: -a.level.root.y
+                             }, a.pinchCenter = {
+@@ -30464,7 +30497,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                         }
+                     }(this)), this.game.TouchManager.register(null, "pan", function(a) {
+                         return function(b) {
+-                            if (!a.game.level.pers1.cursors.active && !a.game.level.pers2.cursors.active) return null == a.userCenter && (a.panOrigin = {
++                            if (!a.game.level.pers1.cursors.active && !(a.game.level.pers2 && a.game.level.pers2.cursors.active)) return null == a.userCenter && (a.panOrigin = {
+                                 x: -a.level.root.x,
+                                 y: -a.level.root.y
+                             }), a.userCenter = new box2d.b2Vec2(a.panOrigin.x - b.deltaX / a.game.camera.scale.x, a.panOrigin.y - b.deltaY / a.game.camera.scale.y)
+@@ -30479,7 +30512,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                     if (!this.camFreeze) return this.updateCamera(), this.animate()
+                 }, d.prototype.updateCamera = function() {
+                     var a, b, c, d, e, f, g, h, i, j, k;
+-                    if (null != this.level.pers1 && null != this.level.pers2) return f = new box2d.b2Vec2(this.level.pers1.sprite.x, this.level.pers1.sprite.y), g = new box2d.b2Vec2(this.level.pers2.sprite.x, this.level.pers2.sprite.y), b = g.Clone().SelfSub(f), k = {
++                    if (null != this.level.pers1) return f = new box2d.b2Vec2(this.level.pers1.sprite.x, this.level.pers1.sprite.y), g = new box2d.b2Vec2((this.level.pers2 || this.level.pers1).sprite.x, (this.level.pers2 || this.level.pers1).sprite.y), b = g.Clone().SelfSub(f), k = {
+                         width: this.game.realWidth - this.viewportPadding.left - this.viewportPadding.right,
+                         height: this.game.realHeight - this.viewportPadding.top - this.viewportPadding.bottom
+                     }, i = j = 1, c = Math.abs(b.x) + this.worldPadding.left + this.worldPadding.right, d = Math.abs(b.y) + this.worldPadding.top + this.worldPadding.bottom, c = Math.min(c, this.game.level.size.width), d = Math.min(d, this.game.level.size.height), c > k.width && (i = k.width / c), d > k.height && (j = k.height / d), h = i < 1 || j < 1 ? Math.min(i, j) : 1, e = "elements" === this.game.gameConfig.id || this.game.bowser.mobile || this.game.width <= 780 || this.game.height <= 480 ? {
+@@ -31127,7 +31160,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                         }(this), this), a()
+                     }, m.prototype.shutdown = function() {
+                         var a, b, c, d, e;
+-                        if (this.extras.forEach(function(x) { x.pers.destroy(!0), x.door.destroy(!0) }), this.extras = [], this.pers1.destroy(!0), this.pers2.destroy(!0), this.door1.destroy(!0), this.door2.destroy(!0), this.camManager.destroy(), null != this.darknessBmd && this.darkness.events.onRemovedFromGroup.add(function(a) {
++                        if (this.extras.forEach(function(x) { x.pers.destroy(!0), x.door.destroy(!0) }), this.extras = [], this.pers1.destroy(!0), this.pers2 && this.pers2.destroy(!0), this.door1.destroy(!0), this.door2 && this.door2.destroy(!0), this.camManager.destroy(), null != this.darknessBmd && this.darkness.events.onRemovedFromGroup.add(function(a) {
+                                 return function() {
+                                     return a.darknessBmd.destroy()
+                                 }
+@@ -31137,7 +31170,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                                 return a.update = function(a) {
+                                     return function() {}
+                                 }()
+-                            }), this.game.settingsSignal.remove(this.onSettingChange), null != this.cursorToggle && (this.game.TouchManager.unregister(this.pers1.bodySprite, "tap"), this.game.TouchManager.unregister(this.pers2.bodySprite, "tap")), null != this.navies) {
++                            }), this.game.settingsSignal.remove(this.onSettingChange), null != this.cursorToggle && (this.game.TouchManager.unregister(this.pers1.bodySprite, "tap"), this.pers2 && this.game.TouchManager.unregister(this.pers2.bodySprite, "tap")), null != this.navies) {
+                             for (d = this.navies, e = [], a = 0, b = d.length; a < b; a++) c = d[a], e.push(c.destroy(!0));
+                             return e
+                         }
+@@ -31201,7 +31234,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                             return function(b, c, d, e, f, g) {
+                                 return console.log("char1 is dead"), a.pers1.kill()
+                             }
+-                        }(this), this), p.setBodyContactCallback(this.pers2, function(a) {
++                        }(this), this), this.pers2 && p.setBodyContactCallback(this.pers2, function(a) {
+                             return function(b, c, d, e, f, g) {
+                                 return console.log("char2 is dead"), a.pers2.kill()
+                             }
+@@ -31273,7 +31306,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                         }(this)
+                     }, m.prototype.updateDarkness = function(a) {
+                         var b, c, d, e;
+-                        for (a.ctx.globalCompositeOperation = "source-over", a.ctx.beginPath(), a.ctx.rect(0, 0, this.size.width + 64, this.size.height + 64), a.ctx.fillStyle = "#000000", a.ctx.fill(), this.pers1.drawDarkMask(a), this.pers2.drawDarkMask(a), this.extras.forEach(function(x) { x.pers.drawDarkMask(a) }), e = this.objects, b = 0, c = e.length; b < c; b++) d = e[b], null != d.drawDarkMask && d.drawDarkMask(a);
++                        for (a.ctx.globalCompositeOperation = "source-over", a.ctx.beginPath(), a.ctx.rect(0, 0, this.size.width + 64, this.size.height + 64), a.ctx.fillStyle = "#000000", a.ctx.fill(), this.pers1.drawDarkMask(a), this.pers2 && this.pers2.drawDarkMask(a), this.extras.forEach(function(x) { x.pers.drawDarkMask(a) }), e = this.objects, b = 0, c = e.length; b < c; b++) d = e[b], null != d.drawDarkMask && d.drawDarkMask(a);
+                         return a.dirty = !0
+                     }, m.prototype.fillDustLayer = function() {
+                         var a, b, c, d;
+@@ -31290,6 +31323,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                     }, m.prototype.onSettingChange = function(a) {
+                         if ("controls" === a) return null != this.cursorToggle && (this.cursorToggle.destroy(), this.cursorToggle = null), this.setupCursorToggle()
+                     }, m.prototype.setupCursorToggle = function() {
++                        if (!this.pers2) return this.pers1.cursors.buttons && this.pers1.cursors.show();
+                         if ("single" === this.game.settings.controls) return this.game.TouchManager.register(this.pers1.bodySprite, "tap", function(a) {
+                             return function(b) {
+                                 return a.cursorToggle.setChar("fb", b)
+@@ -31306,15 +31340,15 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                     }, m.prototype.updateMusic = function() {
+                         if (null != this.sounds.levelMusic && this.sounds.levelMusic.stop(), this.game.settings.music) return this.sounds.levelMusic.play()
+                     }, m.prototype.checkEndGame = function() {
+-                        if (!this.ended) return this.door1.isUp && this.door2.isUp && this.extras.every(function(x) { return x.door.isUp }) && (this.ended = !0, this.game.physics.box2d.paused = !0, this.animateFinish()), this.extras.some(function(x) { return x.pers.isDead }) || this.pers1.isDead || this.pers2.isDead ? (this.ended = !0, this.game.physics.box2d.paused = !0, this.gameOver()) : void 0
++                        if (!this.ended) return this.door1.isUp && (!this.door2 || this.door2.isUp) && this.extras.every(function(x) { return x.door.isUp }) && (this.ended = !0, this.game.physics.box2d.paused = !0, this.animateFinish()), this.extras.some(function(x) { return x.pers.isDead }) || this.pers1.isDead || this.pers2 && this.pers2.isDead ? (this.ended = !0, this.game.physics.box2d.paused = !0, this.gameOver()) : void 0
+                     }, m.prototype.animateFinish = function() {
+-                        return this.game.level.sounds.levelMusic.stop(), this.game.level.sounds.levelMusicFinish.play(), this.pers1.animateStairs(this.door1), this.pers2.animateStairs(this.door2), this.extras.forEach(function(x) { x.pers.animateStairs(x.door) }), _.delay(function(a) {
++                        return this.game.level.sounds.levelMusic.stop(), this.game.level.sounds.levelMusicFinish.play(), this.pers1.animateStairs(this.door1), this.pers2 && this.pers2.animateStairs(this.door2), this.extras.forEach(function(x) { x.pers.animateStairs(x.door) }), _.delay(function(a) {
+                             return function() {
+                                 return a.gameFinish()
+                             }
+                         }(this), 1600)
+                     }, m.prototype.gameFinish = function() {
+-                        return this.extras.forEach(function(x) { this.pers1.data.diamonds += x.pers.data.diamonds, this.pers1.data.silverDiamond += x.pers.data.silverDiamond }, this), this.levelState.diamonds = this.pers1.data.diamonds + this.pers2.data.diamonds, this.levelState.silverDiamond = this.pers1.data.silverDiamond + this.pers2.data.silverDiamond, this.levelState.time = this.ui.clock.getElapsedSeconds(), this.ui.clock.stop(), this.levelData.totalDiamonds = this.totalDiamonds, this.game.state.add("endGame", g), this.game.state.start("endGame", !1, !1, {
++                        return this.extras.forEach(function(x) { this.pers1.data.diamonds += x.pers.data.diamonds, this.pers1.data.silverDiamond += x.pers.data.silverDiamond }, this), this.levelState.diamonds = this.pers1.data.diamonds + (this.pers2 ? this.pers2.data.diamonds : 0), this.levelState.silverDiamond = this.pers1.data.silverDiamond + (this.pers2 ? this.pers2.data.silverDiamond : 0), this.levelState.time = this.ui.clock.getElapsedSeconds(), this.ui.clock.stop(), this.levelData.totalDiamonds = this.totalDiamonds, this.game.state.add("endGame", g), this.game.state.start("endGame", !1, !1, {
+                             success: !0,
+                             data: this.levelData,
+                             state: this.levelState,
+@@ -31325,7 +31359,7 @@ Object.defineProperty(Phaser.Filter.BevelFilter.prototype, "viewWidth", {
+                     }, m.prototype.updateTutorial = function() {
+                         var a, b, c, d, e, f, g, h, i, j, k;
+                         for (f = this.tutorialTexts, h = [], a = 0, c = f.length; a < c; a++) {
+-                            for (j = f[a], k = !1, g = j.rects, b = 0, d = g.length; b < d; b++) e = g[b], (e.contains(this.pers1.sprite.x, this.pers1.sprite.y) || e.contains(this.pers2.sprite.x, this.pers2.sprite.y)) && (k = !0);
++                            for (j = f[a], k = !1, g = j.rects, b = 0, d = g.length; b < d; b++) e = g[b], (e.contains(this.pers1.sprite.x, this.pers1.sprite.y) || this.pers2 && e.contains(this.pers2.sprite.x, this.pers2.sprite.y)) && (k = !0);
+                             k && !j.shown && (j.visible = !0, j.shown = !0, j.alpha = 0, this.game.add.tween(j).to({
+                                 alpha: 1
+                             }, 400, "Linear", !0)), !k && j.shown ? (j.shown = !1, j.alpha = 1, i = this.game.add.tween(j).to({
+diff --git a/index.html b/index.html
+index f949d61..7d574f6 100644
+--- a/index.html
++++ b/index.html
+@@ -109,13 +109,13 @@
+ <script>(function(){var box=document.querySelector("#pm .box"),ids=["fire","water","soap","ooze"],
+ A="assets/atlasses/CharAssets.png",S="assets/skins/skins.png",
+ info={fire:["Fireboy",A,0,431],water:["Watergirl",A,670,234],soap:["Soap girl",S,670,234],ooze:["Ooze boy",S,0,431]},
+-keys=["arrows","W A D","I J L","numpad 4 8 6"],c={n:2,chars:ids.slice()};
++keys=["arrows","W A D","I J L","numpad 4 8 6"],c={n:1,chars:ids.slice()};
+ try{Object.assign(c,JSON.parse(localStorage.getItem("fbwg_select")))}catch(e){}
+-function fix(){var u=[];c.chars=[0,1,2,3].map(function(i){var v=c.chars[i];if(ids.indexOf(v)<0||u.indexOf(v)>=0)v=ids.filter(function(x){return u.indexOf(x)<0})[0];u.push(v);return v})}
++function fix(){if([1,2,3,4].indexOf(c.n)<0)c.n=1;var u=[];c.chars=[0,1,2,3].map(function(i){var v=c.chars[i];if(ids.indexOf(v)<0||u.indexOf(v)>=0)v=ids.filter(function(x){return u.indexOf(x)<0})[0];u.push(v);return v})}
+ function btn(p,on,f){var b=document.createElement("button");b.setAttribute("aria-pressed",on);b.onclick=function(){f();fix();try{localStorage.setItem("fbwg_select",JSON.stringify(c))}catch(e){}draw()};p.appendChild(b);return b}
+ function row(t){var d=document.createElement("div");d.textContent=t;d.appendChild(document.createElement("br"));box.appendChild(d);return d}
+-function draw(){box.innerHTML="";var r=row("How many players?");[2,3,4].forEach(function(n){btn(r,c.n==n,function(){c.n=n}).textContent=n});
+-for(var i=0;i<c.n;i++)(function(i){var d=row("Player "+(i+1)+" ("+keys[i]+")");ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){var v=info[x],b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});b.className="card";b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0]})})(i);
++function draw(){box.innerHTML="";var r=row("How many players?");[1,2,3,4].forEach(function(n){btn(r,c.n==n,function(){c.n=n}).textContent=n});
++for(var i=0;i<c.n;i++)(function(i){var d=row("Player "+(i+1)+" ("+(c.n==1?"arrows or W A D":keys[i])+")");ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){var v=info[x],b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});b.className="card";b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0]})})(i);
+ row("Restart the level to apply.")}
+ fix();draw();document.getElementById("pmt").onclick=function(){box.hidden=!box.hidden;this.blur()}})()</script>
+ </body>

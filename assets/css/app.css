@@ -60,3 +60,40 @@
         display: none; !important;
     }
 }
+/* إخفاء قوائم Players و Online قبل الضغط على PLAY */
+#pm, #net, #burger, #net-over, [id^="net"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* إظهارها بعد بدء اللعب */
+body.playing #pm,
+body.playing #net,
+body.playing #burger {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+/* إخفاء قوائم Players و Online قبل الضغط على PLAY */
+#pm, #net, #burger, [id^="net"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* إظهارها بعد بدء اللعب */
+body.playing #pm,
+body.playing #net,
+body.playing #burger {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+#net.hidden {
+    display: none !important;
+}
