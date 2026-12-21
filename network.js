@@ -1,4 +1,4 @@
-/* FBWG online rooms - stage 1: create, join and wait */
+/* Fireboy & Watergirl online co-op client */
 (function () {
   "use strict";
 
@@ -16,14 +16,13 @@
   const count = $("or-count");
   const levelLabel = $("or-level");
   const startBtn = $("or-start");
-  const levelLabel = $("or-level");
-  const startBtn = $("or-start");
   const createBtn = $("or-create");
   const joinBtn = $("or-join");
   const leaveBtn = $("or-leave");
 
   let socket = null;
   let currentRoom = null;
+  let loadingRoomLevel = null;
 
   function setStatus(message, isError) {
     status.textContent = message;
@@ -48,7 +47,6 @@
         socket.addEventListener("error", () => reject(new Error("Could not connect to room server.")), { once: true });
         return;
       }
-
       const ws = new WebSocket(serverUrl());
       socket = ws;
       ws.addEventListener("open", () => resolve(ws), { once: true });
@@ -81,16 +79,13 @@
     currentRoom = room;
     roomCode.textContent = room.code;
     count.textContent = room.players.length + " / " + room.maxPlayers;
-    const level = room.level || null;
-    levelLabel.textContent = level ? ("Level " + (level.number == null ? "?" : level.number) + (level.name ? " — " + level.name : "")) : "Level: not detected";
-    startBtn.hidden = !room.isHost || room.started;
-    startBtn.disabled = room.players.length < 2 || !level || room.started;
-    const level = room.level || null;
-    levelLabel.textContent = level ? ("Level " + level.number + (level.name ? " — " + level.name : "")) : "Level: waiting for host selection";
+    const level = room.level;
+    levelLabel.textContent = level
+      ? "Level " + level.number + (level.name ? " — " + level.name : "")
+      : "Choose a level in the game to publish it to the room.";
     startBtn.hidden = !room.isHost || room.started;
     startBtn.disabled = room.players.length < 2 || !level || room.started;
     playersList.replaceChildren();
-
     room.players.forEach(player => {
       const item = document.createElement("li");
       const name = document.createElement("span");
@@ -103,49 +98,110 @@
       }
       playersList.appendChild(item);
     });
-
-    setStatus(room.players.length === 1
-      ? "Waiting for another player to join..."
-      : "Players connected. More friends can join this room.");
     showRoom(true);
     setBusy(false);
   }
 
   function handleMessage(message) {
-    if (message.type === "room_created" || message.type === "room_joined" || message.type === "room_update") {
+    if (message.type === "room_created") {
       renderRoom(message.room);
-    } else if (message.type === "room_started") {
+      setStatus("Room created. Opening the level selection...");
+      if (typeof window.FBWGOpenOnlineLevelSelection === "function") {
+        const opened = window.FBWGOpenOnlineLevelSelection();
+        if (!opened) setStatus("Room created. Open Play and choose a temple, then select a level.");
+      } else {
+        setStatus("Room created. Open Play and choose a level.");
+      }
+      return;
+    }
+
+    if (message.type === "room_joined" || message.type === "room_update") {
+      renderRoom(message.room);
+      if (message.room.level && !message.room.isHost) loadRoomLevel(message.room.level);
+      else if (!message.room.level) setStatus("Joined room. Waiting for the host to choose a level.");
+      return;
+    }
+
+    if (message.type === "room_started") {
       if (message.room) renderRoom(message.room);
       setStatus("Host started the room.");
-    } else if (message.type === "left_room") {
+      window.dispatchEvent(new CustomEvent("fbwg-online-started", { detail: message.room }));
+      return;
+    }
+
+    if (message.type === "left_room") {
       currentRoom = null;
       showRoom(false);
       setBusy(false);
       setStatus("You left the room.");
-    } else if (message.type === "error") {
+      return;
+    }
+
+    if (message.type === "error") {
       setStatus(message.message || "Room error.", true);
       setBusy(false);
     }
   }
 
-  function getCurrentLevel() {
-    const info = window.FBWGSelectedLevelInfo || window.FBWGCurrentLevelInfo;
-    if (!info) return null;
-    const number = Number(info.id);
+  function selectedLevelInfo(data) {
+    if (!data || !data.filename) return null;
+    const game = window.FBWGGame;
+    const temple = game && game.currentTemple;
+    const levels = temple && Array.isArray(temple.levels) ? temple.levels : [];
+    let index = levels.findIndex(level => level.filename === data.filename || (level.id != null && level.id === data.id));
+    const number = index >= 0 ? index + 1 : (Number.isFinite(Number(data.id)) ? Number(data.id) : "?");
     return {
-      number: Number.isFinite(number) ? number : null,
-      name: String(info.name || info.title || info.filename || "").slice(0, 80),
-      filename: String(info.filename || "").slice(0, 120)
+      number,
+      name: String(data.name || data.title || "Level " + number).slice(0, 80),
+      filename: String(data.filename).slice(0, 120),
+      id: data.id == null ? null : data.id,
+      required: Number(data.required || 0),
+      type: String(data.type || "normal").slice(0, 24),
+      totalDiamonds: Number(data.totalDiamonds || 0),
+      templeId: temple && temple.id != null ? String(temple.id).slice(0, 80) : null
     };
+  }
+
+  function publishSelectedLevel(data) {
+    if (!currentRoom || !currentRoom.isHost) return;
+    const level = selectedLevelInfo(data);
+    if (!level) {
+      setStatus("Could not read the selected level information.", true);
+      return;
+    }
+    try {
+      send({ type: "set_level", level });
+      setStatus("Level " + level.number + " selected. Waiting for players...");
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  }
+
+  function loadRoomLevel(level) {
+    const key = level.templeId + ":" + level.filename;
+    if (loadingRoomLevel === key) return;
+    const game = window.FBWGGame;
+    if (!game) return;
+    if (window.FBWGCurrentLevelInfo && window.FBWGCurrentLevelInfo.filename === level.filename) return;
+    loadingRoomLevel = key;
+    if (typeof window.FBWGLoadOnlineLevel === "function") {
+      const loaded = window.FBWGLoadOnlineLevel(level);
+      if (!loaded) {
+        loadingRoomLevel = null;
+        setStatus("Room joined. Open the same temple to load Level " + level.number + ".", true);
+      } else {
+        setStatus("Loading host's Level " + level.number + "...");
+      }
+    }
   }
 
   async function runRoomAction(action) {
     setBusy(true);
-    setStatus("Connecting...");
+    setStatus("Connecting to room server...");
     try {
       await connect();
       const name = nameInput.value.trim() || "Player";
-      if (action === "create") send({ type: "create_room", name, level: getCurrentLevel() });
+      if (action === "create") send({ type: "create_room", name });
       else send({ type: "join_room", name, code: codeInput.value.trim() });
     } catch (error) {
       setStatus(error.message, true);
@@ -171,6 +227,7 @@
     try { send({ type: "leave_room" }); } catch (_) {}
     currentRoom = null;
     showRoom(false);
+    setBusy(false);
   });
 
   $("or-copy").addEventListener("click", async () => {
@@ -186,4 +243,7 @@
   codeInput.addEventListener("input", () => {
     codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   });
+
+  window.FBWGOnLevelChosen = publishSelectedLevel;
+  window.addEventListener("fbwg-online-level-loaded", () => { loadingRoomLevel = null; });
 })();
