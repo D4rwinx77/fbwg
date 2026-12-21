@@ -104,39 +104,25 @@
 #pm button{font:inherit;color:inherit;cursor:pointer;border:2px solid #8d7a3c;border-radius:12px;background:linear-gradient(#5a5030,#2b2618);box-shadow:0 4px 0 #15120a;margin:3px;padding:6px 14px;transition:transform .1s}
 #pm button:hover{transform:translateY(-2px)}#pm button:active{transform:translateY(3px);box-shadow:none}
 #pm button[aria-pressed=true]{border-color:#ffe27a;box-shadow:0 0 12px #ffd84a;background:linear-gradient(#8a7430,#4a3c14)}
-#pm .box{background:#1d1a10f2;border:3px solid #c9a94a;border-radius:16px;padding:10px;margin-top:6px}#pm .card{width:84px;padding:4px!important;font-size:12px!important}#pm i{display:block;width:65px;height:81px;margin:auto;background-size:1024px}</style>
-<div id="pm"><button id="pmt">Players</button><div class="box" hidden></div></div>
-<script>(function(){var box=document.querySelector("#pm .box"),ids=["fire","water","soap","ooze"],
-A="assets/atlasses/CharAssets.png",S="assets/skins/skins.png",
-info={fire:["Fireboy",A,0,431],water:["Watergirl",A,670,234],soap:["Soap girl",S,670,234],ooze:["Ooze boy",S,0,431]},
-keys=["arrows","W A D","I J L","numpad 4 8 6"],c={n:2,chars:ids.slice()};
-try{Object.assign(c,JSON.parse(localStorage.getItem("fbwg_select")))}catch(e){}
-function fix(){var u=[];c.chars=[0,1,2,3].map(function(i){var v=c.chars[i];if(ids.indexOf(v)<0||u.indexOf(v)>=0)v=ids.filter(function(x){return u.indexOf(x)<0})[0];u.push(v);return v})}
-function btn(p,on,f){var b=document.createElement("button");b.setAttribute("aria-pressed",on);b.onclick=function(){f();fix();try{localStorage.setItem("fbwg_select",JSON.stringify(c))}catch(e){}draw()};p.appendChild(b);return b}
-function row(t){var d=document.createElement("div");d.textContent=t;d.appendChild(document.createElement("br"));box.appendChild(d);return d}
-function draw(){box.innerHTML="";var r=row("How many players?");[2,3,4].forEach(function(n){btn(r,c.n==n,function(){c.n=n}).textContent=n});
-for(var i=0;i<c.n;i++)(function(i){var d=row("Player "+(i+1)+" ("+keys[i]+")");ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){var v=info[x],b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});b.className="card";b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0]})})(i);
-row("Restart the level to apply.")}
-fix();draw();document.getElementById("pmt").onclick=function(){box.hidden=!box.hidden;this.blur()}})()</script>
+#pm .box{background:#1d1a10f2;border:3px solid #c9a94a;border-radius:16px;padding:10px;margin-top:6px;min-width:260px;max-width:340px}#pm .tabs{display:flex;gap:4px}#pm .tabs button{flex:1}#pm .card{width:84px;padding:4px!important;font-size:12px!important}#pm i{display:block;width:65px;height:81px;margin:auto;background-size:1024px}</style>
+<div id="pm"><button id="pmt">Game Mode</button><div class="box" hidden><div class="tabs"><button id="local-tab" aria-pressed="true">Local</button><button id="online-tab" aria-pressed="false">Online</button></div><div id="local-mode"></div><div id="online-mode" hidden><style>
+#online-mode{position:relative;width:100%;box-sizing:border-box;padding:15px;color:#f8edc8;background:rgba(25,23,17,.96);border:3px solid #b99b48;border-radius:15px;box-shadow:0 8px 28px #0009;font:14px "Trebuchet MS",sans-serif}
+#online-mode *{box-sizing:border-box}
+#online-mode h2{margin:0 0 10px;font-size:20px;color:#ffe18a}
+#online-mode p{margin:9px 0;color:#e8d9ae;line-height:1.35}
+#online-mode label{display:block;margin:8px 0 4px}
+#online-mode input{width:100%;padding:10px;border:1px solid #9e874a;border-radius:8px;background:#100f0b;color:#fff;font:inherit}
+#online-mode button{padding:9px 12px;margin:5px 3px 0 0;border:2px solid #8d7a3c;border-radius:9px;background:linear-gradient(#6c5b2e,#332a16);color:#fff0bd;font:700 13px inherit;cursor:pointer}
+#online-mode button:disabled{opacity:.55;cursor:wait}
+#online-mode .or-actions{display:flex;gap:6px}
+#online-mode .or-actions button{flex:1}
+#online-mode .error{color:#ff9b8e}
+#online-mode .room-code{font-size:26px;font-weight:900;letter-spacing:5px;color:#ffe27a}
+#online-mode ul{list-style:none;margin:8px 0;padding:0}
+#online-mode li{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin:5px 0;background:#39311e;border-radius:7px}
+#online-mode li small{color:#ffe27a;font-size:10px;font-weight:bold}
+#online-mode [hidden]{display:none!important}
 
-<style>
-#online-room{position:fixed;z-index:100000;right:14px;top:14px;width:min(340px,calc(100vw - 28px));box-sizing:border-box;padding:15px;color:#f8edc8;background:rgba(25,23,17,.96);border:3px solid #b99b48;border-radius:15px;box-shadow:0 8px 28px #0009;font:14px "Trebuchet MS",sans-serif}
-#online-room *{box-sizing:border-box}
-#online-room h2{margin:0 0 10px;font-size:20px;color:#ffe18a}
-#online-room p{margin:9px 0;color:#e8d9ae;line-height:1.35}
-#online-room label{display:block;margin:8px 0 4px}
-#online-room input{width:100%;padding:10px;border:1px solid #9e874a;border-radius:8px;background:#100f0b;color:#fff;font:inherit}
-#online-room button{padding:9px 12px;margin:5px 3px 0 0;border:2px solid #8d7a3c;border-radius:9px;background:linear-gradient(#6c5b2e,#332a16);color:#fff0bd;font:700 13px inherit;cursor:pointer}
-#online-room button:disabled{opacity:.55;cursor:wait}
-#online-room .or-actions{display:flex;gap:6px}
-#online-room .or-actions button{flex:1}
-#online-room .error{color:#ff9b8e}
-#online-room .room-code{font-size:26px;font-weight:900;letter-spacing:5px;color:#ffe27a}
-#online-room ul{list-style:none;margin:8px 0;padding:0}
-#online-room li{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin:5px 0;background:#39311e;border-radius:7px}
-#online-room li small{color:#ffe27a;font-size:10px;font-weight:bold}
-#online-room [hidden]{display:none!important}
-@media(max-width:600px){#online-room{top:8px;right:8px;width:min(310px,calc(100vw - 16px));padding:12px}}
 </style>
 <section id="online-room" aria-label="Online multiplayer rooms">
   <h2>Online Co-op</h2>
@@ -151,15 +137,29 @@ fix();draw();document.getElementById("pmt").onclick=function(){box.hidden=!box.h
     <input id="or-code" maxlength="6" autocomplete="off" placeholder="6-character code">
   </div>
   <div id="or-room" hidden>
-    <p>ROOM CODE</p>
+    <p>ROOM CODE</p><p id="or-level">Level: not detected</p>
     <div class="room-code" id="or-room-code">------</div>
     <button id="or-copy" type="button">Copy code</button>
     <p><strong id="or-count">1 / 4</strong> players</p>
     <ul id="or-players"></ul>
-    <button id="or-leave" type="button">Leave Room</button>
+    <button id="or-start" type="button" hidden>START</button><button id="or-leave" type="button">Leave Room</button>
   </div>
   <p id="or-status" role="status">Create a room or join a friend's room.</p>
 </section>
+</div></div></div>
+<script>(function(){var box=document.getElementById("local-mode"),ids=["fire","water","soap","ooze"],
+A="assets/atlasses/CharAssets.png",S="assets/skins/skins.png",
+info={fire:["Fireboy",A,0,431],water:["Watergirl",A,670,234],soap:["Soap girl",S,670,234],ooze:["Ooze boy",S,0,431]},
+keys=["arrows","W A D","I J L","numpad 4 8 6"],c={n:2,chars:ids.slice()};
+try{Object.assign(c,JSON.parse(localStorage.getItem("fbwg_select")))}catch(e){}
+function fix(){var u=[];c.chars=[0,1,2,3].map(function(i){var v=c.chars[i];if(ids.indexOf(v)<0||u.indexOf(v)>=0)v=ids.filter(function(x){return u.indexOf(x)<0})[0];u.push(v);return v})}
+function btn(p,on,f){var b=document.createElement("button");b.setAttribute("aria-pressed",on);b.onclick=function(){f();fix();try{localStorage.setItem("fbwg_select",JSON.stringify(c))}catch(e){}draw()};p.appendChild(b);return b}
+function row(t){var d=document.createElement("div");d.textContent=t;d.appendChild(document.createElement("br"));box.appendChild(d);return d}
+function draw(){box.innerHTML="";var r=row("How many players?");[2,3,4].forEach(function(n){btn(r,c.n==n,function(){c.n=n}).textContent=n});
+for(var i=0;i<c.n;i++)(function(i){var d=row("Player "+(i+1)+" ("+keys[i]+")");ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){var v=info[x],b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});b.className="card";b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0]})})(i);
+row("Restart the level to apply.")}
+fix();draw();document.getElementById("pmt").onclick=function(){var shell=document.querySelector("#pm .box");shell.hidden=!shell.hidden;this.blur()};document.getElementById("local-tab").onclick=function(){document.getElementById("local-mode").hidden=false;document.getElementById("online-mode").hidden=true;this.setAttribute("aria-pressed","true");document.getElementById("online-tab").setAttribute("aria-pressed","false")};document.getElementById("online-tab").onclick=function(){document.getElementById("local-mode").hidden=true;document.getElementById("online-mode").hidden=false;this.setAttribute("aria-pressed","true");document.getElementById("local-tab").setAttribute("aria-pressed","false")}})()</script>
+
 <script src="network.js"></script>
 \n</body>
 
