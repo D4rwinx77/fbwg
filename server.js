@@ -29,6 +29,8 @@ function roomSnapshot(room) {
   return {
     code: room.code,
     hostId: room.hostId,
+    level: room.level || null,
+    started: !!room.started,
     maxPlayers: MAX_PLAYERS,
     players: [...room.players.values()].map(p => ({
       id: p.id,
@@ -39,9 +41,8 @@ function roomSnapshot(room) {
 }
 
 function broadcastRoom(room) {
-  const message = JSON.stringify({ type: "room_update", room: roomSnapshot(room) });
   for (const player of room.players.values()) {
-    if (player.ws.readyState === WebSocket.OPEN) player.ws.send(message);
+    if (player.ws.readyState === WebSocket.OPEN) player.ws.send(JSON.stringify({ type: "room_update", room: { ...roomSnapshot(room), isHost: player.id === room.hostId } }));
   }
 }
 
@@ -54,7 +55,15 @@ function makeCode() {
   return code;
 }
 
-function cleanLevel(value) {\n  if (!value || typeof value !== "object") return null;\n  const number = Number(value.number);\n  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);\n  if (!filename) return null;\n  return { number: Number.isFinite(number) ? number : null, name: String(value.name || filename).slice(0, 80), filename };\n}\n\nfunction cleanName(value) {
+function cleanLevel(value) {\n  if (!value || typeof value !== "object") return null;\n  const number = Number(value.number);\n  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);\n  if (!filename) return null;\n  return { number: Number.isFinite(number) ? number : null, name: String(value.name || filename).slice(0, 80), filename };\n}\n\nfunction cleanLevel(value) {
+  if (!value || typeof value !== "object") return null;
+  const number = Number(value.number);
+  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);
+  if (!filename) return null;
+  return { number: Number.isFinite(number) ? number : null, name: String(value.name || filename).slice(0, 80), filename };
+}
+
+function cleanName(value) {
   const name = String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18);
   return name || "Player";
 }
@@ -106,7 +115,19 @@ wss.on("connection", ws => {
       return;
     }
 
-    if (msg.type === "start_room") {\n      const room = state.roomCode && rooms.get(state.roomCode);\n      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");\n      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");\n      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");\n      room.started = true;\n      const snapshot = roomSnapshot(room);\n      for (const player of room.players.values()) send(player.ws, "room_started", { room: { ...snapshot, isHost: player.id === room.hostId } });\n      return;\n    }\n\n    if (msg.type === "join_room") {
+    if (msg.type === "start_room") {\n      const room = state.roomCode && rooms.get(state.roomCode);\n      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");\n      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");\n      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");\n      room.started = true;\n      const snapshot = roomSnapshot(room);\n      for (const player of room.players.values()) send(player.ws, "room_started", { room: { ...snapshot, isHost: player.id === room.hostId } });\n      return;\n    }\n\n    if (msg.type === "start_room") {
+      const room = state.roomCode && rooms.get(state.roomCode);
+      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");
+      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");
+      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");
+      room.started = true;
+      for (const player of room.players.values()) {
+        send(player.ws, "room_started", { room: { ...roomSnapshot(room), isHost: player.id === room.hostId } });
+      }
+      return;
+    }
+
+    if (msg.type === "join_room") {
       const code = String(msg.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
       const room = rooms.get(code);
       if (!room) return fail(ws, "ROOM_NOT_FOUND", "Room code not found.");
