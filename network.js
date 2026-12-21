@@ -77,6 +77,12 @@
 
   function renderRoom(room) {
     currentRoom = room;
+    window.FBWGOnlineRole = room.isHost ? "host" : "guest";
+    window.FBWGOnlinePlayerCount = room.players.length;
+    if (typeof window.FBWGApplyOnlinePlayerMode === "function") {
+      const activeLevel = window.FBWGGame && window.FBWGGame.level;
+      if (activeLevel) window.FBWGApplyOnlinePlayerMode(activeLevel);
+    }
     roomCode.textContent = room.code;
     count.textContent = room.players.length + " / " + room.maxPlayers;
     const level = room.level;
@@ -200,7 +206,13 @@
     setStatus("Connecting to room server...");
     try {
       await connect();
-      const name = nameInput.value.trim() || "Player";
+      const name = nameInput.value.trim();
+      if (!name) {
+        setStatus("Enter your player name first.", true);
+        setBusy(false);
+        nameInput.focus();
+        return;
+      }
       if (action === "create") send({ type: "create_room", name });
       else send({ type: "join_room", name, code: codeInput.value.trim() });
     } catch (error) {
@@ -245,5 +257,7 @@
   });
 
   window.FBWGOnLevelChosen = publishSelectedLevel;
+  window.FBWGOnlineRole = null;
+  window.FBWGOnlinePlayerCount = 0;
   window.addEventListener("fbwg-online-level-loaded", () => { loadingRoomLevel = null; });
 })();
