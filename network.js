@@ -80,7 +80,7 @@
     window.FBWGOnlineRole = room.isHost ? "host" : "guest";
     window.FBWGOnlinePlayerCount = room.players.length;
     if (typeof window.FBWGApplyOnlinePlayerMode === "function") {
-      const activeLevel = window.FBWGGame && window.FBWGGame.level;
+      const activeLevel = window.FBWGCurrentOnlineLevel || (window.FBWGGame && window.FBWGGame.level);
       if (activeLevel) window.FBWGApplyOnlinePlayerMode(activeLevel);
     }
     roomCode.textContent = room.code;
