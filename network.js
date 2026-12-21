@@ -16,6 +16,8 @@
   const count = $("or-count");
   const levelLabel = $("or-level");
   const startBtn = $("or-start");
+  const levelLabel = $("or-level");
+  const startBtn = $("or-start");
   const createBtn = $("or-create");
   const joinBtn = $("or-join");
   const leaveBtn = $("or-leave");
@@ -80,6 +82,10 @@
     roomCode.textContent = room.code;
     count.textContent = room.players.length + " / " + room.maxPlayers;
     const level = room.level || null;
+    levelLabel.textContent = level ? ("Level " + (level.number == null ? "?" : level.number) + (level.name ? " — " + level.name : "")) : "Level: not detected";
+    startBtn.hidden = !room.isHost || room.started;
+    startBtn.disabled = room.players.length < 2 || !level || room.started;
+    const level = room.level || null;
     levelLabel.textContent = level ? ("Level " + level.number + (level.name ? " — " + level.name : "")) : "Level: waiting for host selection";
     startBtn.hidden = !room.isHost || room.started;
     startBtn.disabled = room.players.length < 2 || !level || room.started;
@@ -107,7 +113,10 @@
   function handleMessage(message) {
     if (message.type === "room_created" || message.type === "room_joined" || message.type === "room_update") {
       renderRoom(message.room);
-    } else if (message.type === "room_started") {\n      if (message.room) renderRoom(message.room);\n      setStatus("Host started the room.");\n    } else if (message.type === "left_room") {
+    } else if (message.type === "room_started") {\n      if (message.room) renderRoom(message.room);\n      setStatus("Host started the room.");\n    } else if (message.type === "room_started") {
+      if (message.room) renderRoom(message.room);
+      setStatus("Host started the room.");
+    } else if (message.type === "left_room") {
       currentRoom = null;
       showRoom(false);
       setStatus("You left the room.");
@@ -115,6 +124,17 @@
       setStatus(message.message || "Room error.", true);
       setBusy(false);
     }
+  }
+
+  function getCurrentLevel() {
+    const info = window.FBWGCurrentLevelInfo;
+    if (!info) return null;
+    const number = Number(info.id);
+    return {
+      number: Number.isFinite(number) ? number : null,
+      name: String(info.name || info.title || info.filename || "").slice(0, 80),
+      filename: String(info.filename || "").slice(0, 120)
+    };
   }
 
   async function runRoomAction(action) {
@@ -140,7 +160,10 @@
     runRoomAction("join");
   });
 
-  startBtn.addEventListener("click", () => {\n    if (!currentRoom || !currentRoom.isHost || startBtn.disabled) return;\n    try { send({ type: "start_room" }); } catch (error) { setStatus(error.message, true); }\n  });\n\n  leaveBtn.addEventListener("click", () => {
+  startBtn.addEventListener("click", () => {
+    if (!currentRoom || !currentRoom.isHost || startBtn.disabled) return;
+    try { send({ type: "start_room" }); } catch (error) { setStatus(error.message, true); }
+  });\n\n  leaveBtn.addEventListener("click", () => {
     try { send({ type: "leave_room" }); } catch (_) {}
     currentRoom = null;
     showRoom(false);
