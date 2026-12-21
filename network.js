@@ -39,8 +39,8 @@
     const configured = window.FBWG_ROOM_SERVER ||
       new URLSearchParams(location.search).get("roomServer");
     if (configured) {
-      let value = String(configured).trim().replace(/\\/$/, "");
-      if (!/^wss?:\\/\\//i.test(value)) {
+      let value = String(configured).trim().replace(/\/$/, "");
+      if (!/^wss?:\/\//i.test(value)) {
         value = (location.protocol === "https:" ? "wss://" : "ws://") + value;
       } else {
         value = value.replace(/^http:/i, "ws:").replace(/^https:/i, "wss:");
