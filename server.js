@@ -1,6 +1,5 @@
-// Fireboy & Watergirl - room server (room roster + selected level + host start)
+// Fireboy & Watergirl online room server
 "use strict";
-
 const http = require("node:http");
 const crypto = require("node:crypto");
 const WebSocket = require("ws");
@@ -18,14 +17,31 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/plain" });
   res.end("FBWG room server is running. WebSocket endpoint: /ws\n");
 });
-
-const wss = new WebSocket.Server({ server, path: "/ws", maxPayload: 2048 });
+const wss = new WebSocket.Server({ server, path: "/ws", maxPayload: 4096 });
 
 function send(ws, type, data = {}) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...data }));
 }
-
-function roomSnapshot(room, viewerId) {
+function cleanName(value) {
+  return String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18) || "Player";
+}
+function cleanLevel(value) {
+  if (!value || typeof value !== "object") return null;
+  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);
+  if (!filename) return null;
+  const number = value.number == null ? "?" : String(value.number).slice(0, 12);
+  return {
+    number,
+    name: String(value.name || ("Level " + number)).slice(0, 80),
+    filename,
+    id: value.id == null ? null : String(value.id).slice(0, 40),
+    required: Number(value.required || 0),
+    type: String(value.type || "normal").slice(0, 24),
+    totalDiamonds: Number(value.totalDiamonds || 0),
+    templeId: value.templeId == null ? null : String(value.templeId).slice(0, 80)
+  };
+}
+function snapshot(room, viewerId) {
   return {
     code: room.code,
     hostId: room.hostId,
@@ -34,74 +50,41 @@ function roomSnapshot(room, viewerId) {
     started: room.started,
     maxPlayers: MAX_PLAYERS,
     players: [...room.players.values()].map(p => ({
-      id: p.id,
-      name: p.name,
-      isHost: p.id === room.hostId
+      id: p.id, name: p.name, isHost: p.id === room.hostId
     }))
   };
 }
-
-function broadcastRoom(room) {
-  for (const player of room.players.values()) {
-    send(player.ws, "room_update", { room: roomSnapshot(room, player.id) });
-  }
+function broadcast(room, type = "room_update") {
+  for (const player of room.players.values()) send(player.ws, type, { room: snapshot(room, player.id) });
 }
-
 function makeCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code;
-  do {
-    code = Array.from({ length: 6 }, () => alphabet[crypto.randomInt(alphabet.length)]).join("");
-  } while (rooms.has(code));
+  do { code = Array.from({ length: 6 }, () => alphabet[crypto.randomInt(alphabet.length)]).join(""); }
+  while (rooms.has(code));
   return code;
 }
-
-function cleanName(value) {
-  const name = String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18);
-  return name || "Player";
-}
-
-function cleanLevel(value) {
-  if (!value || typeof value !== "object") return null;
-  const number = Number(value.number);
-  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);
-  if (!filename) return null;
-  return {
-    number: Number.isFinite(number) ? number : null,
-    name: String(value.name || filename).slice(0, 80),
-    filename
-  };
-}
-
 function leaveRoom(ws) {
   const state = clients.get(ws);
   if (!state || !state.roomCode) return;
-
   const room = rooms.get(state.roomCode);
-  clients.set(ws, { ...state, roomCode: null, playerId: null });
+  clients.set(ws, { roomCode: null, playerId: null });
   if (!room) return;
-
   room.players.delete(state.playerId);
-  if (room.players.size === 0) {
-    rooms.delete(room.code);
-    return;
+  if (!room.players.size) { rooms.delete(room.code); return; }
+  if (room.hostId === state.playerId) {
+    room.hostId = room.players.keys().next().value;
+    room.started = false;
   }
-  if (room.hostId === state.playerId) room.hostId = room.players.keys().next().value;
-  broadcastRoom(room);
+  broadcast(room);
 }
-
-function fail(ws, code, message) {
-  send(ws, "error", { code, message });
-}
+function fail(ws, code, message) { send(ws, "error", { code, message }); }
 
 wss.on("connection", ws => {
   clients.set(ws, { roomCode: null, playerId: null });
-
   ws.on("message", raw => {
     let msg;
-    try { msg = JSON.parse(raw.toString()); }
-    catch { return fail(ws, "BAD_MESSAGE", "Invalid message."); }
-
+    try { msg = JSON.parse(raw.toString()); } catch (_) { return fail(ws, "BAD_MESSAGE", "Invalid message."); }
     const state = clients.get(ws);
     if (!state) return;
 
@@ -109,18 +92,11 @@ wss.on("connection", ws => {
       if (state.roomCode) leaveRoom(ws);
       const code = makeCode();
       const id = crypto.randomUUID();
-      const room = {
-        code,
-        hostId: id,
-        level: cleanLevel(msg.level),
-        started: false,
-        players: new Map()
-      };
+      const room = { code, hostId: id, level: null, started: false, players: new Map() };
       room.players.set(id, { id, name: cleanName(msg.name), ws });
       rooms.set(code, room);
       clients.set(ws, { roomCode: code, playerId: id });
-      send(ws, "room_created", { room: roomSnapshot(room, id) });
-      broadcastRoom(room);
+      send(ws, "room_created", { room: snapshot(room, id) });
       return;
     }
 
@@ -131,12 +107,23 @@ wss.on("connection", ws => {
       if (room.started) return fail(ws, "ROOM_STARTED", "This room has already started.");
       if (room.players.size >= MAX_PLAYERS) return fail(ws, "ROOM_FULL", "This room is full.");
       if (state.roomCode) leaveRoom(ws);
-
       const id = crypto.randomUUID();
       room.players.set(id, { id, name: cleanName(msg.name), ws });
       clients.set(ws, { roomCode: code, playerId: id });
-      send(ws, "room_joined", { room: roomSnapshot(room, id) });
-      broadcastRoom(room);
+      send(ws, "room_joined", { room: snapshot(room, id) });
+      broadcast(room);
+      return;
+    }
+
+    if (msg.type === "set_level") {
+      const room = state.roomCode && rooms.get(state.roomCode);
+      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");
+      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can choose the room level.");
+      if (room.started) return fail(ws, "ROOM_STARTED", "The room has already started.");
+      const level = cleanLevel(msg.level);
+      if (!level) return fail(ws, "BAD_LEVEL", "The selected level is invalid.");
+      room.level = level;
+      broadcast(room);
       return;
     }
 
@@ -144,14 +131,10 @@ wss.on("connection", ws => {
       const room = state.roomCode && rooms.get(state.roomCode);
       if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");
       if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");
-      if (!room.level || room.players.size < 2) {
-        return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");
-      }
+      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for another player.");
       if (room.started) return fail(ws, "ALREADY_STARTED", "The room has already started.");
       room.started = true;
-      for (const player of room.players.values()) {
-        send(player.ws, "room_started", { room: roomSnapshot(room, player.id) });
-      }
+      broadcast(room, "room_started");
       return;
     }
 
@@ -160,14 +143,10 @@ wss.on("connection", ws => {
       send(ws, "left_room");
       return;
     }
-
     fail(ws, "UNKNOWN_ACTION", "Unknown room action.");
   });
-
   ws.on("close", () => leaveRoom(ws));
   ws.on("error", () => leaveRoom(ws));
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`FBWG room server listening on http://0.0.0.0:${PORT}`);
-});
+server.listen(PORT, "0.0.0.0", () => console.log("FBWG room server listening on port " + PORT));
