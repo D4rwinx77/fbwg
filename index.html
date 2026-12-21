@@ -36,11 +36,7 @@
             opacity: 0 !important;
             pointer-events: none !important;
         }
-	#net.net-closed {
-    		display: none !important;
-	}
-
-        /* إظهارها بعد الضغط على PLAY */
+        /* إظهار القوائم بعد الانتقال من شاشة PLAY */
         body.playing #pm,
         body.playing #net,
         body.playing #burger {
@@ -50,9 +46,12 @@
             pointer-events: auto !important;
         }
 
-        /* زر ☰ يخفي/يظهر لوحة Online فقط */
-        #net.hidden {
+        /* إخفاء لوحة Online فقط؛ زر ☰ يبقى ظاهراً */
+        #net.net-closed {
             display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
     </style>
 </head>
