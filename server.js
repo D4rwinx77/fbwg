@@ -1,4 +1,4 @@
-// Fireboy & Watergirl - lightweight room server (stage 1: create/join/waiting)
+// Fireboy & Watergirl - room server (room roster + selected level + host start)
 "use strict";
 
 const http = require("node:http");
@@ -25,12 +25,13 @@ function send(ws, type, data = {}) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...data }));
 }
 
-function roomSnapshot(room) {
+function roomSnapshot(room, viewerId) {
   return {
     code: room.code,
     hostId: room.hostId,
-    level: room.level || null,
-    started: !!room.started,
+    isHost: viewerId === room.hostId,
+    level: room.level,
+    started: room.started,
     maxPlayers: MAX_PLAYERS,
     players: [...room.players.values()].map(p => ({
       id: p.id,
@@ -42,7 +43,7 @@ function roomSnapshot(room) {
 
 function broadcastRoom(room) {
   for (const player of room.players.values()) {
-    if (player.ws.readyState === WebSocket.OPEN) player.ws.send(JSON.stringify({ type: "room_update", room: { ...roomSnapshot(room), isHost: player.id === room.hostId } }));
+    send(player.ws, "room_update", { room: roomSnapshot(room, player.id) });
   }
 }
 
@@ -55,17 +56,21 @@ function makeCode() {
   return code;
 }
 
-function cleanLevel(value) {\n  if (!value || typeof value !== "object") return null;\n  const number = Number(value.number);\n  const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);\n  if (!filename) return null;\n  return { number: Number.isFinite(number) ? number : null, name: String(value.name || filename).slice(0, 80), filename };\n}\n\nfunction cleanLevel(value) {
+function cleanName(value) {
+  const name = String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18);
+  return name || "Player";
+}
+
+function cleanLevel(value) {
   if (!value || typeof value !== "object") return null;
   const number = Number(value.number);
   const filename = String(value.filename || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 120);
   if (!filename) return null;
-  return { number: Number.isFinite(number) ? number : null, name: String(value.name || filename).slice(0, 80), filename };
-}
-
-function cleanName(value) {
-  const name = String(value || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 18);
-  return name || "Player";
+  return {
+    number: Number.isFinite(number) ? number : null,
+    name: String(value.name || filename).slice(0, 80),
+    filename
+  };
 }
 
 function leaveRoom(ws) {
@@ -81,9 +86,7 @@ function leaveRoom(ws) {
     rooms.delete(room.code);
     return;
   }
-  if (room.hostId === state.playerId) {
-    room.hostId = room.players.keys().next().value;
-  }
+  if (room.hostId === state.playerId) room.hostId = room.players.keys().next().value;
   broadcastRoom(room);
 }
 
@@ -106,24 +109,18 @@ wss.on("connection", ws => {
       if (state.roomCode) leaveRoom(ws);
       const code = makeCode();
       const id = crypto.randomUUID();
-      const level = cleanLevel(msg.level);\n      const room = { code, hostId: id, level, started: false, players: new Map() };
+      const room = {
+        code,
+        hostId: id,
+        level: cleanLevel(msg.level),
+        started: false,
+        players: new Map()
+      };
       room.players.set(id, { id, name: cleanName(msg.name), ws });
       rooms.set(code, room);
       clients.set(ws, { roomCode: code, playerId: id });
-      send(ws, "room_created", { room: { ...roomSnapshot(room), isHost: true } });
+      send(ws, "room_created", { room: roomSnapshot(room, id) });
       broadcastRoom(room);
-      return;
-    }
-
-    if (msg.type === "start_room") {\n      const room = state.roomCode && rooms.get(state.roomCode);\n      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");\n      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");\n      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");\n      room.started = true;\n      const snapshot = roomSnapshot(room);\n      for (const player of room.players.values()) send(player.ws, "room_started", { room: { ...snapshot, isHost: player.id === room.hostId } });\n      return;\n    }\n\n    if (msg.type === "start_room") {
-      const room = state.roomCode && rooms.get(state.roomCode);
-      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");
-      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");
-      if (!room.level || room.players.size < 2) return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");
-      room.started = true;
-      for (const player of room.players.values()) {
-        send(player.ws, "room_started", { room: { ...roomSnapshot(room), isHost: player.id === room.hostId } });
-      }
       return;
     }
 
@@ -131,14 +128,30 @@ wss.on("connection", ws => {
       const code = String(msg.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
       const room = rooms.get(code);
       if (!room) return fail(ws, "ROOM_NOT_FOUND", "Room code not found.");
+      if (room.started) return fail(ws, "ROOM_STARTED", "This room has already started.");
       if (room.players.size >= MAX_PLAYERS) return fail(ws, "ROOM_FULL", "This room is full.");
       if (state.roomCode) leaveRoom(ws);
 
       const id = crypto.randomUUID();
       room.players.set(id, { id, name: cleanName(msg.name), ws });
       clients.set(ws, { roomCode: code, playerId: id });
-      send(ws, "room_joined", { room: { ...roomSnapshot(room), isHost: false } });
+      send(ws, "room_joined", { room: roomSnapshot(room, id) });
       broadcastRoom(room);
+      return;
+    }
+
+    if (msg.type === "start_room") {
+      const room = state.roomCode && rooms.get(state.roomCode);
+      if (!room) return fail(ws, "NOT_IN_ROOM", "You are not in a room.");
+      if (room.hostId !== state.playerId) return fail(ws, "NOT_HOST", "Only the host can start the room.");
+      if (!room.level || room.players.size < 2) {
+        return fail(ws, "NOT_READY", "Choose a level and wait for at least one other player.");
+      }
+      if (room.started) return fail(ws, "ALREADY_STARTED", "The room has already started.");
+      room.started = true;
+      for (const player of room.players.values()) {
+        send(player.ws, "room_started", { room: roomSnapshot(room, player.id) });
+      }
       return;
     }
 
