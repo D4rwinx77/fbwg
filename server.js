@@ -138,6 +138,22 @@ wss.on("connection", ws => {
       return;
     }
 
+    if (msg.type === "player_state") {
+      const room = state.roomCode && rooms.get(state.roomCode);
+      if (!room || !room.players.has(state.playerId) || !msg.state || typeof msg.state !== "object") return;
+      const fields = ["x", "y", "angle", "vx", "vy"];
+      const playerState = {};
+      for (const field of fields) {
+        const value = Number(msg.state[field]);
+        if (!Number.isFinite(value) || Math.abs(value) > 1000) return;
+        playerState[field] = value;
+      }
+      for (const player of room.players.values()) {
+        if (player.id !== state.playerId) send(player.ws, "player_state", { state: playerState });
+      }
+      return;
+    }
+
     if (msg.type === "leave_room") {
       leaveRoom(ws);
       send(ws, "left_room");
