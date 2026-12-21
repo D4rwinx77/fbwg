@@ -113,7 +113,10 @@
   function handleMessage(message) {
     if (message.type === "room_created" || message.type === "room_joined" || message.type === "room_update") {
       renderRoom(message.room);
-    } else if (message.type === "room_started") {\n      if (message.room) renderRoom(message.room);\n      setStatus("Host started the room.");\n    } else if (message.type === "room_started") {
+    } else if (message.type === "room_started") {
+      if (message.room) renderRoom(message.room);
+      setStatus("Host started the room.");
+    } else if (message.type === "room_started") {
       if (message.room) renderRoom(message.room);
       setStatus("Host started the room.");
     } else if (message.type === "left_room") {
@@ -163,7 +166,9 @@
   startBtn.addEventListener("click", () => {
     if (!currentRoom || !currentRoom.isHost || startBtn.disabled) return;
     try { send({ type: "start_room" }); } catch (error) { setStatus(error.message, true); }
-  });\n\n  leaveBtn.addEventListener("click", () => {
+  });
+
+  leaveBtn.addEventListener("click", () => {
     try { send({ type: "leave_room" }); } catch (_) {}
     currentRoom = null;
     showRoom(false);
