@@ -118,6 +118,49 @@ function draw(){box.innerHTML="";var r=row("How many players?");[2,3,4].forEach(
 for(var i=0;i<c.n;i++)(function(i){var d=row("Player "+(i+1)+" ("+keys[i]+")");ids.filter(function(x){return c.chars.slice(0,i).indexOf(x)<0}).forEach(function(x){var v=info[x],b=btn(d,c.chars[i]==x,function(){c.chars[i]=x});b.className="card";b.innerHTML='<i style="background-image:url('+v[1]+');background-position:-'+v[2]+'px -'+v[3]+'px"></i>'+v[0]})})(i);
 row("Restart the level to apply.")}
 fix();draw();document.getElementById("pmt").onclick=function(){box.hidden=!box.hidden;this.blur()}})()</script>
-</body>
+
+<style>
+#online-room{position:fixed;z-index:100000;right:14px;top:14px;width:min(340px,calc(100vw - 28px));box-sizing:border-box;padding:15px;color:#f8edc8;background:rgba(25,23,17,.96);border:3px solid #b99b48;border-radius:15px;box-shadow:0 8px 28px #0009;font:14px "Trebuchet MS",sans-serif}
+#online-room *{box-sizing:border-box}
+#online-room h2{margin:0 0 10px;font-size:20px;color:#ffe18a}
+#online-room p{margin:9px 0;color:#e8d9ae;line-height:1.35}
+#online-room label{display:block;margin:8px 0 4px}
+#online-room input{width:100%;padding:10px;border:1px solid #9e874a;border-radius:8px;background:#100f0b;color:#fff;font:inherit}
+#online-room button{padding:9px 12px;margin:5px 3px 0 0;border:2px solid #8d7a3c;border-radius:9px;background:linear-gradient(#6c5b2e,#332a16);color:#fff0bd;font:700 13px inherit;cursor:pointer}
+#online-room button:disabled{opacity:.55;cursor:wait}
+#online-room .or-actions{display:flex;gap:6px}
+#online-room .or-actions button{flex:1}
+#online-room .error{color:#ff9b8e}
+#online-room .room-code{font-size:26px;font-weight:900;letter-spacing:5px;color:#ffe27a}
+#online-room ul{list-style:none;margin:8px 0;padding:0}
+#online-room li{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin:5px 0;background:#39311e;border-radius:7px}
+#online-room li small{color:#ffe27a;font-size:10px;font-weight:bold}
+#online-room [hidden]{display:none!important}
+@media(max-width:600px){#online-room{top:8px;right:8px;width:min(310px,calc(100vw - 16px));padding:12px}}
+</style>
+<section id="online-room" aria-label="Online multiplayer rooms">
+  <h2>Online Co-op</h2>
+  <div id="or-form">
+    <label for="or-name">Player name</label>
+    <input id="or-name" maxlength="18" autocomplete="nickname" placeholder="Your name">
+    <div class="or-actions">
+      <button id="or-create" type="button">Create Room</button>
+      <button id="or-join" type="button">Join Room</button>
+    </div>
+    <label for="or-code">Room code</label>
+    <input id="or-code" maxlength="6" autocomplete="off" placeholder="6-character code">
+  </div>
+  <div id="or-room" hidden>
+    <p>ROOM CODE</p>
+    <div class="room-code" id="or-room-code">------</div>
+    <button id="or-copy" type="button">Copy code</button>
+    <p><strong id="or-count">1 / 4</strong> players</p>
+    <ul id="or-players"></ul>
+    <button id="or-leave" type="button">Leave Room</button>
+  </div>
+  <p id="or-status" role="status">Create a room or join a friend's room.</p>
+</section>
+<script src="network.js"></script>
+\n</body>
 
 </html>
