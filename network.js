@@ -127,7 +127,7 @@
   }
 
   function getCurrentLevel() {
-    const info = window.FBWGCurrentLevelInfo;
+    const info = window.FBWGSelectedLevelInfo || window.FBWGCurrentLevelInfo;
     if (!info) return null;
     const number = Number(info.id);
     return {
