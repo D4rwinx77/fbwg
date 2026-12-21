@@ -116,9 +116,6 @@
     } else if (message.type === "room_started") {
       if (message.room) renderRoom(message.room);
       setStatus("Host started the room.");
-    } else if (message.type === "room_started") {
-      if (message.room) renderRoom(message.room);
-      setStatus("Host started the room.");
     } else if (message.type === "left_room") {
       currentRoom = null;
       showRoom(false);
