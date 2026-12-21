@@ -28,26 +28,18 @@
     stopMenuMusic();
   }
 
-  // Detect the actual Phaser menu-state transition instead of guessing
-  // from screen coordinates (which could reveal the menus on unrelated clicks).
-  var previousState = "";
+  // The first PLAY belongs to the loading/portal screen.
+  // When it finishes, Phaser enters "menu" (where the French "Jouer" button lives).
+  // Reveal the multiplayer controls at that point, before the user clicks "Jouer".
   var playWatch = setInterval(function () {
     var g = window.Phaser && Phaser.GAMES[0];
     if (!g || !g.state) return;
 
     var currentState = String(g.state.current || "").toLowerCase();
-    if (!currentState) return;
-
-    if (previousState && previousState.indexOf("menu") !== -1 &&
-        currentState !== previousState &&
-        currentState.indexOf("boot") === -1 &&
-        currentState.indexOf("preload") === -1 &&
-        currentState.indexOf("splash") === -1) {
+    if (currentState === "menu") {
       clearInterval(playWatch);
       showMenusOnce();
     }
-
-    previousState = currentState;
   }, 150);
   // --------------------------------------------------------
 
