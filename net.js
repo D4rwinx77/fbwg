@@ -28,32 +28,27 @@
     stopMenuMusic();
   }
 
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    if (t && (t.id === "play" || t.classList.contains("play") ||
-        (t.textContent && t.textContent.trim().toUpperCase() === "PLAY"))) {
-      showMenusOnce();
-      return;
-    }
-    var w = window.innerWidth, h = window.innerHeight;
-    if (e.clientX > w * 0.35 && e.clientX < w * 0.65 &&
-        e.clientY > h * 0.55 && e.clientY < h * 0.85) {
-      showMenusOnce();
-    }
-  }, true);
-
+  // Detect the actual Phaser menu-state transition instead of guessing
+  // from screen coordinates (which could reveal the menus on unrelated clicks).
+  var previousState = "";
   var playWatch = setInterval(function () {
     var g = window.Phaser && Phaser.GAMES[0];
     if (!g || !g.state) return;
-    var cur = (g.state.current || "").toLowerCase();
-    if (cur && cur.indexOf("menu") === -1 &&
-        cur.indexOf("boot") === -1 &&
-        cur.indexOf("preload") === -1 &&
-        cur.indexOf("splash") === -1) {
+
+    var currentState = String(g.state.current || "").toLowerCase();
+    if (!currentState) return;
+
+    if (previousState && previousState.indexOf("menu") !== -1 &&
+        currentState !== previousState &&
+        currentState.indexOf("boot") === -1 &&
+        currentState.indexOf("preload") === -1 &&
+        currentState.indexOf("splash") === -1) {
       clearInterval(playWatch);
       showMenusOnce();
     }
-  }, 300);
+
+    previousState = currentState;
+  }, 150);
   // --------------------------------------------------------
 
   var ui = document.createElement("div"); ui.id = "net";
@@ -63,10 +58,14 @@
   var burger = document.createElement("button");
   burger.id = "burger";
   burger.textContent = "☰";
-  burger.setAttribute("aria-label", "Online menu");
+  burger.setAttribute("aria-label", "Toggle Online menu");
+  burger.setAttribute("aria-controls", "net");
+  burger.setAttribute("aria-expanded", "true");
+  burger.title = "Show / hide Online menu";
   burger.style.cssText = "position:fixed;right:8px;top:56px;z-index:99999;width:44px;height:40px;font-size:22px;background:#1d1a10ee;color:#f6e7b0;border:2px solid #c9a94a;border-radius:10px;cursor:pointer";
   burger.onclick = function () {
-    ui.classList.toggle("net-closed");
+    var closed = ui.classList.toggle("net-closed");
+    burger.setAttribute("aria-expanded", String(!closed));
     burger.blur();
   };
   document.body.appendChild(burger);
