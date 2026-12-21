@@ -36,6 +36,17 @@
   }
 
   function serverUrl() {
+    const configured = window.FBWG_ROOM_SERVER ||
+      new URLSearchParams(location.search).get("roomServer");
+    if (configured) {
+      let value = String(configured).trim().replace(/\\/$/, "");
+      if (!/^wss?:\\/\\//i.test(value)) {
+        value = (location.protocol === "https:" ? "wss://" : "ws://") + value;
+      } else {
+        value = value.replace(/^http:/i, "ws:").replace(/^https:/i, "wss:");
+      }
+      return value.endsWith("/ws") ? value : value + "/ws";
+    }
     const scheme = location.protocol === "https:" ? "wss:" : "ws:";
     return scheme + "//" + location.hostname + ":3001/ws";
   }
@@ -256,8 +267,15 @@
         nameInput.focus();
         return;
       }
-      if (action === "create") send({ type: "create_room", name });
-      else send({ type: "join_room", name, code: codeInput.value.trim() });
+      if (action === "create") {
+        setStatus("Sending room creation request...");
+        send({ type: "create_room", name });
+      } else {
+        const code = codeInput.value.trim().toUpperCase();
+        if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error("Enter the 6-character room code.");
+        setStatus("Joining room " + code + "...");
+        send({ type: "join_room", name, code });
+      }
     } catch (error) {
       setStatus(error.message, true);
       setBusy(false);
