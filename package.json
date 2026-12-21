@@ -20,10 +20,18 @@
     "productName": "Fireboy & Watergirl",
     "asar": true,
     "files": [
-      "**/*",
-      "!node_modules/.cache/**",
-      "!dist/**",
-      "!.git/**"
+      "electron-main.js",
+      "server.js",
+      "index.html",
+      "net.js",
+      "main.min.js",
+      "fireboy-and-watergirl-forest-temple.min.js",
+      "game.json",
+      "version.js",
+      "assets/**/*",
+      "bower_components/**/*",
+      "data/**/*",
+      "images/**/*"
     ],
     "win": {
       "target": [
