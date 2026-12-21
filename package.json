@@ -1,1 +1,42 @@
-{"name":"fbwg-online","private":true,"scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.23.4"}}
+{
+  "name": "fbwg-online",
+  "version": "1.0.0",
+  "private": true,
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.darwinx.fbwg",
+    "productName": "Fireboy & Watergirl",
+    "asar": true,
+    "files": [
+      "**/*",
+      "!node_modules/.cache/**",
+      "!dist/**",
+      "!.git/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Fireboy-Watergirl-Portable.exe"
+    }
+  }
+}
