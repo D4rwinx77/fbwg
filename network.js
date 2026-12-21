@@ -23,6 +23,7 @@
   let socket = null;
   let currentRoom = null;
   let loadingRoomLevel = null;
+  let lastStateSent = 0;
 
   function setStatus(message, isError) {
     status.textContent = message;
@@ -128,6 +129,11 @@
       return;
     }
 
+    if (message.type === "player_state") {
+      applyRemoteState(message.state);
+      return;
+    }
+
     if (message.type === "room_started") {
       if (message.room) renderRoom(message.room);
       setStatus("Host started the room.");
@@ -182,6 +188,43 @@
       setStatus(error.message, true);
     }
   }
+
+  function onlineLevel() {
+    return window.FBWGCurrentOnlineLevel || (window.FBWGGame && window.FBWGGame.level) || null;
+  }
+
+  function applyRemoteState(state) {
+    const level = onlineLevel();
+    if (!state || !level || !window.FBWGOnlineRole || !window.box2d) return;
+    const remote = window.FBWGOnlineRole === "host" ? level.pers2 : level.pers1;
+    const body = remote && remote.body && remote.body.data;
+    if (!body || ![state.x, state.y, state.angle, state.vx, state.vy].every(Number.isFinite)) return;
+    try {
+      body.SetTransform(new box2d.b2Vec2(state.x, state.y), state.angle);
+      body.SetLinearVelocity(new box2d.b2Vec2(state.vx, state.vy));
+    } catch (_) {}
+  }
+
+  function syncLocalPlayer(now) {
+    requestAnimationFrame(syncLocalPlayer);
+    if (!currentRoom || currentRoom.players.length < 2 || !socket || socket.readyState !== WebSocket.OPEN ||
+        !window.FBWGOnlineRole || now - lastStateSent < 50) return;
+    const level = onlineLevel();
+    const local = level && (window.FBWGOnlineRole === "host" ? level.pers1 : level.pers2);
+    const body = local && local.body && local.body.data;
+    if (!body || typeof body.GetPosition !== "function") return;
+    const position = body.GetPosition();
+    const velocity = body.GetLinearVelocity();
+    lastStateSent = now;
+    try {
+      send({ type: "player_state", state: {
+        x: position.x, y: position.y, angle: body.GetAngle(),
+        vx: velocity.x, vy: velocity.y
+      }});
+    } catch (_) {}
+  }
+
+  requestAnimationFrame(syncLocalPlayer);
 
   function loadRoomLevel(level) {
     const key = level.templeId + ":" + level.filename;
