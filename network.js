@@ -14,6 +14,8 @@
   const playersList = $("or-players");
   const roomCode = $("or-room-code");
   const count = $("or-count");
+  const levelLabel = $("or-level");
+  const startBtn = $("or-start");
   const createBtn = $("or-create");
   const joinBtn = $("or-join");
   const leaveBtn = $("or-leave");
@@ -77,6 +79,10 @@
     currentRoom = room;
     roomCode.textContent = room.code;
     count.textContent = room.players.length + " / " + room.maxPlayers;
+    const level = room.level || null;
+    levelLabel.textContent = level ? ("Level " + level.number + (level.name ? " — " + level.name : "")) : "Level: waiting for host selection";
+    startBtn.hidden = !room.isHost || room.started;
+    startBtn.disabled = room.players.length < 2 || !level || room.started;
     playersList.replaceChildren();
 
     room.players.forEach(player => {
@@ -101,7 +107,7 @@
   function handleMessage(message) {
     if (message.type === "room_created" || message.type === "room_joined" || message.type === "room_update") {
       renderRoom(message.room);
-    } else if (message.type === "left_room") {
+    } else if (message.type === "room_started") {\n      if (message.room) renderRoom(message.room);\n      setStatus("Host started the room.");\n    } else if (message.type === "left_room") {
       currentRoom = null;
       showRoom(false);
       setStatus("You left the room.");
@@ -117,7 +123,7 @@
     try {
       await connect();
       const name = nameInput.value.trim() || "Player";
-      if (action === "create") send({ type: "create_room", name });
+      if (action === "create") send({ type: "create_room", name, level: getCurrentLevel() });
       else send({ type: "join_room", name, code: codeInput.value.trim() });
     } catch (error) {
       setStatus(error.message, true);
@@ -134,7 +140,7 @@
     runRoomAction("join");
   });
 
-  leaveBtn.addEventListener("click", () => {
+  startBtn.addEventListener("click", () => {\n    if (!currentRoom || !currentRoom.isHost || startBtn.disabled) return;\n    try { send({ type: "start_room" }); } catch (error) { setStatus(error.message, true); }\n  });\n\n  leaveBtn.addEventListener("click", () => {
     try { send({ type: "leave_room" }); } catch (_) {}
     currentRoom = null;
     showRoom(false);
