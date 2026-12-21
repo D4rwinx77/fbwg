@@ -40,15 +40,6 @@
       clearInterval(playWatch);
       showMenusOnce();
 
-      // Skip the main menu (Jouer / settings) and open the level-selection screen.
-      try {
-        var temple = g.progress.get("temples")[0];
-        g.currentTemple = temple;
-        g.state.add("levelMenu", require("States/LevelMenu/LevelMenu"));
-        g.state.start("levelMenu", true, false, temple);
-      } catch (e) {
-        console.error("Could not open the level-selection screen:", e);
-      }
     }
   }, 150);
   // --------------------------------------------------------
