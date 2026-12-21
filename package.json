@@ -1,0 +1,13 @@
+{
+  "name": "fbwg-network-coop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Room server for Fireboy & Watergirl online co-op",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
